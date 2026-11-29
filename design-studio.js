@@ -523,7 +523,7 @@ function drawBuildingUnsafe(){
 }
 function readArchitecturalInputs(){
   const key=$('floorPlanLevel').value;
-  return {w:+$('width').value,d:+$('depth').value,n:+$('storeys').value,h:+$('floorHeight').value,shape:$('buildingShape').value,type:$('projectType').value,pw:+$('plotWidth').value,pd:+$('plotDepth').value,side:+$('sideSetback').value,front:+$('frontSetback').value,orientation:$('plotOrientation').value,roof:$('roofType').selectedOptions[0]?.textContent,project:$('projectName').value,names:{...floorRoomNames,[key]:$('roomNames').value},layouts:{...floorLayouts,[key]:{room_count:+$('roomCount').value,split_x:+$('primarySplitX').value/100,split_y:+$('primarySplitY').value/100,partition_direction:$('partitionDirection').value}}};
+  return {w:+$('width').value,d:+$('depth').value,n:+$('storeys').value,h:+$('floorHeight').value,shape:$('buildingShape').value,type:$('projectType').value,pw:+$('plotWidth').value,pd:+$('plotDepth').value,side:+$('sideSetback').value,front:+$('frontSetback').value,orientation:$('plotOrientation').value,roof:$('roofType').selectedOptions[0]?.textContent,project:$('projectName').value,client:$('clientName').value,location:$('siteLocation').value,date:new Date().toLocaleDateString('en-GB',{timeZone:'Africa/Lagos'}),names:{...floorRoomNames,[key]:$('roomNames').value},layouts:{...floorLayouts,[key]:{room_count:+$('roomCount').value,split_x:+$('primarySplitX').value/100,split_y:+$('primarySplitY').value/100,partition_direction:$('partitionDirection').value}}};
 }
 
 
