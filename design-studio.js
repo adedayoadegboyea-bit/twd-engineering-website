@@ -935,7 +935,7 @@ function exportFootprintSvg(){const svg=$('planDrawing').querySelector('svg');if
   const factor=Math.min(longEdge/Math.max(width,height),maxWidth/width,maxHeight/height,Math.sqrt(pixelBudget/(width*height)));
   return {width:Math.max(1,Math.floor(width*factor)),height:Math.max(1,Math.floor(height*factor))};
  }
- function exportArchitecturalView(longEdge){
+ function exportArchitecturalView(longEdge,format='png'){
   const status=$('viewerStatus');
   if(!renderer||!scene||!camera||previewContextLost||viewer.dataset.previewState!=='ready'){status.textContent='Start the 3D preview before exporting a building view.';return;}
   const currentRenderer=renderer,currentCamera=camera;
@@ -955,7 +955,7 @@ function exportFootprintSvg(){const svg=$('planDrawing').querySelector('svg');if
    currentRenderer.render(scene,currentCamera);
    if(gl.isContextLost()||currentRenderer.domElement.width!==size.width||currentRenderer.domElement.height!==size.height||gl.drawingBufferWidth!==size.width||gl.drawingBufferHeight!==size.height)throw new Error('The device could not allocate the requested resolution. Try 4K.');
    const mode=$('interiorViewMode').value.replace(/[^a-z0-9_-]/gi,'');
-   capture=new Promise((resolve,reject)=>currentRenderer.domElement.toBlob(blob=>blob?resolve({blob,size,mode}):reject(new Error('Image capture returned no data. Try a lower resolution.')),'image/png'));
+   capture=new Promise((resolve,reject)=>currentRenderer.domElement.toBlob(blob=>blob?resolve({blob,size,mode}):reject(new Error('Image capture returned no data. Try a lower resolution.')),format==='jpg'?'image/jpeg':'image/png',.94));
   }catch(error){
    status.textContent='3D export failed: '+(error.message||'Please try again.');
   }finally{
@@ -964,7 +964,7 @@ function exportFootprintSvg(){const svg=$('planDrawing').querySelector('svg');if
    if(!capture)buttons.forEach(b=>b.disabled=false);
   }
   if(capture)capture.then(({blob,size,mode})=>{
-   const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='twd-3d-'+mode+'-'+size.width+'x'+size.height+'.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+   const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='twd-3d-'+mode+'-'+size.width+'x'+size.height+'.'+format;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
    status.textContent='3D view exported at '+size.width+' × '+size.height+' pixels. Concept visualisation only.';
   }).catch(error=>{status.textContent='3D export failed: '+(error.message||'Please try again.');}).finally(()=>buttons.forEach(b=>b.disabled=false));
  }
@@ -979,7 +979,33 @@ function exportFootprintSvg(){const svg=$('planDrawing').querySelector('svg');if
  addArchitecturalButton($('viewSide'),'viewLeft','Opposite side',()=>showExteriorView('left'));
  const export4kButton=addArchitecturalButton($('downloadPng'),'download3d4k','Download 3D PNG (up to 4K)',()=>exportArchitecturalView(3840),true);
  const export6kButton=addArchitecturalButton(export4kButton,'download3d6k','Download 3D PNG (up to 6K)',()=>exportArchitecturalView(6000),true);
- addArchitecturalButton(export6kButton,'download3d8k','Download 3D PNG (up to 8K)',()=>exportArchitecturalView(7680),true);
+ const export8kButton=addArchitecturalButton(export6kButton,'download3d8k','Download 3D PNG (up to 8K)',()=>exportArchitecturalView(7680),true);
+ const exportJpgButton=addArchitecturalButton(export8kButton,'download3dJpg','Download 3D JPG (up to 4K)',()=>exportArchitecturalView(3840,'jpg'),true);
+ addArchitecturalButton(exportJpgButton,'download3dObj','Download model OBJ',async()=>{
+  const status=$('viewerStatus');
+  if(!buildingGroup){status.textContent='Start the 3D preview first.';return}
+  try{
+   const {OBJExporter}=await import('https://esm.sh/three@0.180.0/examples/jsm/exporters/OBJExporter.js');
+   const source=new OBJExporter().parse(buildingGroup);
+   const url=URL.createObjectURL(new Blob([source],{type:'text/plain'})),a=document.createElement('a');a.href=url;a.download='twd-concept-model.obj';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+   status.textContent='OBJ geometry exported. Materials and textures are not included; use GLB for presentation.';
+  }catch(error){status.textContent='OBJ export failed: '+error.message}
+ });
+ let nightMode=false;
+ const lightingButton=addArchitecturalButton($('viewTop'),'viewLighting','Night lighting',()=>{
+  if(!scene||!renderer)return;
+  nightMode=!nightMode;
+  scene.traverse(o=>{
+   if(o.isHemisphereLight){if(o.userData.twdDayIntensity===undefined)o.userData.twdDayIntensity=o.intensity;o.intensity=nightMode?.2:o.userData.twdDayIntensity}
+   if(o.isDirectionalLight){if(o.userData.twdDayIntensity===undefined)o.userData.twdDayIntensity=o.intensity;o.intensity=nightMode?o.userData.twdDayIntensity*.15:o.userData.twdDayIntensity}
+   if(o.isMesh&&o.material?.uniforms?.top&&o.material?.uniforms?.bottom){
+    o.material.uniforms.top.value.set(nightMode?'#101b36':'#6e91b2');o.material.uniforms.bottom.value.set(nightMode?'#40516c':'#e5edf2');
+   }
+  });
+  scene.fog?.color.set(nightMode?'#40516c':'#c8d5df');
+  lightingButton.textContent=nightMode?'Day lighting':'Night lighting';
+  $('viewerStatus').textContent=nightMode?'Night lighting study (illustrative, not a lighting calculation).':'Daylight presentation.';
+ });
 
 try{
  const initialWidth=clamp(+$('width').value||12,4,80),initialDepth=clamp(+$('depth').value||18,4,80),initialFloors=clamp(+$('storeys').value||1,1,4);
