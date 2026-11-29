@@ -3,6 +3,7 @@ import * as THREE from 'https://esm.sh/three@0.180.0';
 import { OrbitControls } from 'https://esm.sh/three@0.180.0/examples/jsm/controls/OrbitControls.js';
 import { GLTFExporter } from 'https://esm.sh/three@0.180.0/examples/jsm/exporters/GLTFExporter.js';
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './supabase-config.js';
+import { simplifyStudio } from './design-studio-compact.js';
 import { mountDrawingPackage, model as coordinatedModel, coordinatedWalls, activeFloorPreview } from './architectural-sheets.js';
 
 const supabase=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
@@ -1023,6 +1024,7 @@ try {
  const updateArchitecturalSheets=mountDrawingPackage(document.querySelector('.ds-grid'),readArchitecturalInputs);
  $('refreshPreview').addEventListener('click',updateArchitecturalSheets);
 } catch(error){console.error('TW&D architectural sheet panel failed:',error);}
+try{simplifyStudio()}catch(error){console.error('TW&D compact layout failed:',error)}
 $('invoiceList').addEventListener('click',startInvoicePayment);
 $('adminRateForm').addEventListener('submit',saveAdminRate);
 $('adminCatalogList').addEventListener('click',adminActions);
