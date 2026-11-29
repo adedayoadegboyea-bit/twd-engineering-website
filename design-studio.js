@@ -173,7 +173,7 @@ function setCameraView(view){
  const w=clamp(+$('width').value||12,4,80),d=clamp(+$('depth').value||18,4,80),height=(+$('storeys').value||2)*(+$('floorHeight').value||3.2);
  const span=Math.max(w,d)*2.05,centerY=height*.48;
  const floorIndex=Math.max(0,['ground','first','second','third'].indexOf($('floorPlanLevel').value)),floorY=floorIndex*(+$('floorHeight').value||3.2);
- const poses={perspective:[span*.82,height+span*.48,span*.95],front:[0,centerY+height*.12,span*1.75],side:[span*1.75,centerY+height*.12,0],top:[.01,span*2.1,.01],interior:[0,floorY+1.55,0],cutaway:[span*.55,floorY+height*.75,span*.65]};
+ const poses={perspective:[span*.82,height+span*.48,span*.95],front:[0,centerY+height*.12,span*1.75],side:[span*1.75,centerY+height*.12,0],rear:[0,centerY+height*.12,-span*1.75],left:[-span*1.75,centerY+height*.12,0],top:[.01,span*2.1,.01],interior:[0,floorY+1.55,0],cutaway:[span*.55,floorY+height*.75,span*.65]};
  const p=poses[view]||poses.perspective;camera.position.set(p[0],p[1],p[2]);controls.target.set(view==='interior'?0:0,view==='interior'?floorY+1.55:view==='top'?0:centerY,view==='interior'?-2:0);controls.update();
 }
 
@@ -870,6 +870,58 @@ $('downloadGlb').addEventListener('click',()=>{if(!buildingGroup)return;const ex
 function exportFootprintSvg(){const svg=$('planDrawing').querySelector('svg');if(!svg)return null;const clone=svg.cloneNode(true);clone.setAttribute('xmlns','http://www.w3.org/2000/svg');clone.setAttribute('width','520');clone.setAttribute('height','360');clone.setAttribute('role','img');clone.setAttribute('aria-label','TW&D Engineering conceptual footprint plan');return new XMLSerializer().serializeToString(clone);}
  $('downloadSvg').addEventListener('click',()=>{const source=exportFootprintSvg();if(!source)return;const blob=new Blob([source],{type:'image/svg+xml;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='twd-footprint-concept-vector.svg';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);});
  $('downloadPng').addEventListener('click',()=>{const source=exportFootprintSvg();if(!source)return;const status=$('viewerStatus');status.textContent='Rendering high-resolution 6000 px plan…';const blob=new Blob([source],{type:'image/svg+xml;charset=utf-8'});const sourceUrl=URL.createObjectURL(blob);const img=new Image();img.onload=()=>{try{const width=6000,height=Math.round(6000*360/520),canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;const ctx=canvas.getContext('2d');ctx.fillStyle='#ffffff';ctx.fillRect(0,0,width,height);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(img,0,0,width,height);canvas.toBlob(png=>{if(!png){status.textContent='PNG export failed. Please use the vector SVG export.';URL.revokeObjectURL(sourceUrl);return;}const pngUrl=URL.createObjectURL(png),a=document.createElement('a');a.href=pngUrl;a.download='twd-footprint-concept-6000px.png';a.click();setTimeout(()=>URL.revokeObjectURL(pngUrl),2000);status.textContent='High-resolution 6000 px PNG exported. For unlimited scaling, use the vector SVG export.';URL.revokeObjectURL(sourceUrl);},'image/png');}catch(error){status.textContent='High-resolution export failed: '+(error.message||'Please use SVG.');URL.revokeObjectURL(sourceUrl);}};img.onerror=()=>{status.textContent='Could not render the plan image. Please use the vector SVG export.';URL.revokeObjectURL(sourceUrl);};img.src=sourceUrl;});
+
+ // Architectural view export: capture the actual WebGL scene, not the SVG footprint.
+ function architecturalExportSize(width,height,longEdge,maxWidth,maxHeight,pixelBudget){
+  if(![width,height,longEdge,maxWidth,maxHeight,pixelBudget].every(x=>Number.isFinite(x)&&x>0))throw new Error('Invalid graphics export dimensions.');
+  const factor=Math.min(longEdge/Math.max(width,height),maxWidth/width,maxHeight/height,Math.sqrt(pixelBudget/(width*height)));
+  return {width:Math.max(1,Math.floor(width*factor)),height:Math.max(1,Math.floor(height*factor))};
+ }
+ function exportArchitecturalView(longEdge){
+  const status=$('viewerStatus');
+  if(!renderer||!scene||!camera||previewContextLost||viewer.dataset.previewState!=='ready'){status.textContent='Start the 3D preview before exporting a building view.';return;}
+  const currentRenderer=renderer,currentCamera=camera;
+  const originalSize=currentRenderer.getSize(new THREE.Vector2()),originalRatio=currentRenderer.getPixelRatio(),originalAspect=currentCamera.aspect;
+  const buttons=[...document.querySelectorAll('[data-twd-3d-export]')];
+  let capture;
+  try{
+   const gl=currentRenderer.getContext(),viewport=gl.getParameter(gl.MAX_VIEWPORT_DIMS),bufferLimit=gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),textureLimit=gl.getParameter(gl.MAX_TEXTURE_SIZE);
+   const mobile=matchMedia('(max-width: 760px)').matches;
+   const size=architecturalExportSize(originalSize.x,originalSize.y,longEdge,Math.min(viewport[0],bufferLimit,textureLimit),Math.min(viewport[1],bufferLimit,textureLimit),mobile?12000000:24000000);
+   if(size.width<64||size.height<64)throw new Error('Graphics surface is too small.');
+   buttons.forEach(b=>b.disabled=true);
+   status.textContent='Capturing actual 3D view at '+size.width+' × '+size.height+' pixels…';
+   currentRenderer.setPixelRatio(1);
+   currentRenderer.setSize(size.width,size.height,false);
+   currentCamera.aspect=size.width/size.height;currentCamera.updateProjectionMatrix();
+   currentRenderer.render(scene,currentCamera);
+   if(gl.isContextLost()||currentRenderer.domElement.width!==size.width||currentRenderer.domElement.height!==size.height||gl.drawingBufferWidth!==size.width||gl.drawingBufferHeight!==size.height)throw new Error('The device could not allocate the requested resolution. Try 4K.');
+   const mode=$('interiorViewMode').value.replace(/[^a-z0-9_-]/gi,'');
+   capture=new Promise((resolve,reject)=>currentRenderer.domElement.toBlob(blob=>blob?resolve({blob,size,mode}):reject(new Error('Image capture returned no data. Try a lower resolution.')),'image/png'));
+  }catch(error){
+   status.textContent='3D export failed: '+(error.message||'Please try again.');
+  }finally{
+   try{currentRenderer.setPixelRatio(originalRatio);currentRenderer.setSize(originalSize.x,originalSize.y,false);currentCamera.aspect=originalAspect;currentCamera.updateProjectionMatrix();if(!previewContextLost)currentRenderer.render(scene,currentCamera);}
+   catch(error){console.error('Could not restore 3D preview after export',error);status.textContent='Preview restoration failed. Use Retry 3D preview.';}
+   if(!capture)buttons.forEach(b=>b.disabled=false);
+  }
+  if(capture)capture.then(({blob,size,mode})=>{
+   const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='twd-3d-'+mode+'-'+size.width+'x'+size.height+'.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+   status.textContent='3D view exported at '+size.width+' × '+size.height+' pixels. Concept visualisation only.';
+  }).catch(error=>{status.textContent='3D export failed: '+(error.message||'Please try again.');}).finally(()=>buttons.forEach(b=>b.disabled=false));
+ }
+ function addArchitecturalButton(after,id,label,handler,isExport=false){
+  if($(id))return $(id);
+  const button=document.createElement('button');button.id=id;button.type='button';button.className='secondary';button.textContent=label;
+  if(isExport)button.dataset.twd3dExport='true';
+  button.addEventListener('click',handler);after.insertAdjacentElement('afterend',button);return button;
+ }
+ $('downloadPng').textContent='Download 2D plan PNG (6000 px)';
+ const rearViewButton=addArchitecturalButton($('viewFront'),'viewRear','Rear',()=>showExteriorView('rear'));
+ addArchitecturalButton($('viewSide'),'viewLeft','Opposite side',()=>showExteriorView('left'));
+ const export4kButton=addArchitecturalButton($('downloadPng'),'download3d4k','Download 3D PNG (up to 4K)',()=>exportArchitecturalView(3840),true);
+ addArchitecturalButton(export4kButton,'download3d6k','Download 3D PNG (up to 6K)',()=>exportArchitecturalView(6000),true);
+
 try{
  const initialWidth=clamp(+$('width').value||12,4,80),initialDepth=clamp(+$('depth').value||18,4,80),initialFloors=clamp(+$('storeys').value||1,1,4);
  drawPlan(initialWidth,initialDepth,initialFloors,getVisualSettings());
