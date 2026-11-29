@@ -13,11 +13,11 @@ try{browser=await chromium.launch({headless:true});
   let page=await browser.newPage({viewport}),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('http://127.0.0.1:'+server.address().port);
   await page.locator('.studio-compact').waitFor();
   assert.deepEqual(await page.evaluate(()=>window.beforeIds.filter(id=>!document.getElementById(id))),[]);
-  assert(await page.locator('#studio-view-plan').isVisible());assert(!(await page.locator('#studio-view-model').isVisible()));
+  assert(!(await page.locator('#studio-view-plan').isVisible()));assert(await page.locator('#studio-view-model').isVisible());
   assert(await page.locator('#buildingPreset').isVisible());assert(!(await page.locator('#plotWidth').isVisible()));assert(!(await page.locator('#clientName').isVisible()));
   await page.getByRole('tab',{name:'3D model'}).click();assert(await page.locator('#viewer').isVisible());
-  await page.getByRole('tab',{name:'Drawing sheets'}).click();assert(await page.locator('[data-preview] svg').isVisible());
-  await page.getByRole('tab',{name:'2D plan'}).click();assert(await page.locator('#planDrawing').isVisible());
+  await page.getByRole('tab',{name:'Drawing sheets'}).click();assert(await page.locator('[data-preview] > svg').isVisible());
+  await page.getByRole('tab',{name:'Floor plan'}).click();assert(await page.locator('#planDrawing').isVisible());
   await page.getByRole('button',{name:'Save design brief'}).click();assert(await page.locator('#clientName').isVisible());
   assert.deepEqual(errors,[]);await page.close();console.log('PASS compact Studio DOM, tabs, hidden fields and validation: '+viewport.width+'x'+viewport.height);
  }
