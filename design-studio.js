@@ -3,7 +3,7 @@ import * as THREE from 'https://esm.sh/three@0.180.0';
 import { OrbitControls } from 'https://esm.sh/three@0.180.0/examples/jsm/controls/OrbitControls.js';
 import { GLTFExporter } from 'https://esm.sh/three@0.180.0/examples/jsm/exporters/GLTFExporter.js';
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './supabase-config.js';
-import { mountDrawingPackage } from './architectural-sheets.js';
+import { mountDrawingPackage, model as coordinatedModel, coordinatedWalls } from './architectural-sheets.js';
 
 const supabase=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const $=id=>document.getElementById(id);
@@ -520,11 +520,62 @@ function drawBuildingUnsafe(){
   controls.target.set(0,targetY,0);controls.minDistance=Math.max(3,Math.min(w,d)*.35);controls.maxDistance=Math.max(180,Math.max(w,d,total)*12);controls.update();
  }
 }
+function readArchitecturalInputs(){
+  const key=$('floorPlanLevel').value;
+  return {w:+$('width').value,d:+$('depth').value,n:+$('storeys').value,h:+$('floorHeight').value,shape:$('buildingShape').value,pw:+$('plotWidth').value,pd:+$('plotDepth').value,side:+$('sideSetback').value,front:+$('frontSetback').value,orientation:$('plotOrientation').value,roof:$('roofType').selectedOptions[0]?.textContent,project:$('projectName').value,names:{...floorRoomNames,[key]:$('roomNames').value},layouts:{...floorLayouts,[key]:{room_count:+$('roomCount').value,split_x:+$('primarySplitX').value/100,split_y:+$('primarySplitY').value/100,partition_direction:$('partitionDirection').value}}};
+}
+
+
+function drawCoordinatedBuilding(){
+ const m=coordinatedModel(readArchitecturalInputs()),v=getVisualSettings(),mode=v.interior.view_mode,selected=Math.max(0,['ground','first','second','third'].indexOf($('floorPlanLevel').value));
+ disposeBuildingGroup();
+ const mat=(color,roughness=.8,extra={})=>new THREE.MeshStandardMaterial({color,roughness,...extra});
+ const exterior=mat(v.wall,.86,mode==='interior'?{transparent:true,opacity:.18,depthWrite:false}:{});
+ const interior=mat('#e7e4dc',.88),slab=mat('#c5cbd1'),roof=mat(v.roof),glass=mat(v.glass,.18,{metalness:.15,transparent:true,opacity:.65}),door=mat('#80583e'),trim=mat(v.trim,.45);
+ const floorCount=mode==='cutaway'||mode==='interior'?Math.min(m.n,selected+1):m.n;
+ for(let f of m.floors.slice(0,floorCount)){
+  let base=f.i*m.h;
+  addFootprintPlate(buildingGroup,m.w,m.d,$('buildingShape').value,base,.15,slab);
+  for(let c of f.rooms){
+   let cfg=v.room_interiors?.[f.key]?.[String(f.rooms.indexOf(c))]||{},color=cfg.tile_color||v.interior.tile_color;
+   const floor=box(buildingGroup,Math.max(.01,c.w-.2),.025,Math.max(.01,c.h-.2),c.x+c.w/2-m.w/2,base+.1625,c.y+c.h/2-m.d/2,mat(color,.65));
+   if(f.rooms.indexOf(c)<roomListForActiveFloor().length)floor.userData={twdRoomSurface:true,floorKey:f.key,roomIndex:f.rooms.indexOf(c)};
+   if(v.interior.show_furniture&&/bedroom|living|lounge|office|class|dining/i.test(c.name)&&c.w>=2&&c.h>=2){
+    const bed=/bedroom/i.test(c.name),fw=Math.min(c.w-.5,1.6),fd=Math.min(c.h-.5,bed?2:.8),height=bed?.45:.75;
+    box(buildingGroup,fw,height,fd,c.x+.25+fw/2-m.w/2,base+.15+height/2,c.y+.25+fd/2-m.d/2,mat(bed?'#d9d0c0':'#aab7bd',.75));
+   }
+  }
+  for(let s of coordinatedWalls(m,f)){
+   const surface=s.rooms.length===1?exterior:interior,th=s.thickness;
+   const segment=(a,b,y0,y1,material,thick=th)=>{
+    if(b-a<1e-7||y1-y0<1e-7)return;
+    const horizontal=s.axis==='h',x=(horizontal?(a+b)/2:s.k)-m.w/2,z=(horizontal?s.k:(a+b)/2)-m.d/2;
+    return box(buildingGroup,horizontal?b-a:thick,y1-y0,horizontal?thick:b-a,x,base+(y0+y1)/2,z,material);
+   };
+   // Floor level +0.15 is the illustrative slab top. Openings retain nominal dimensions.
+   const low=.15,high=m.h;
+   if(!s.open){segment(s.a,s.b,low,high,surface);continue}
+   const bottom=low+s.sill,top=low+s.head;
+   segment(s.a,s.p,low,high,surface);segment(s.q,s.b,low,high,surface);
+   segment(s.p,s.q,low,bottom,surface);segment(s.p,s.q,top,high,surface);
+   if(s.open==='window'){
+    segment(s.p,s.q,bottom,top,glass,.035);
+    segment(s.p,s.q,bottom,bottom+.05,trim,th+.04);segment(s.p,s.q,top-.05,top,trim,th+.04);
+    segment(s.p,s.p+.045,bottom,top,trim,th+.02);segment(s.q-.045,s.q,bottom,top,trim,th+.02);
+   }else if(mode==='exterior'&&s.rooms.length===1){segment(s.p,s.q,bottom,top,door,.045)}
+  }
+ }
+ if(mode==='exterior')addFootprintPlate(buildingGroup,m.w,m.d,$('buildingShape').value,m.n*m.h,.18,roof);
+ $('footprintValue').textContent=m.area.toFixed(2)+' m²';$('storeyValue').textContent=String(m.n);$('roofValue').textContent='Flat · coordination';
+ if(camera&&controls&&!cameraInteracted)setCameraView('perspective');
+ $('viewerStatus').textContent='Coordinated geometry · shared plan walls and openings · flat-roof study, not for construction.';
+}
+
 function drawBuilding(){
  // Keep the 2D footprint renderer independent of WebGL. A graphics/context failure
  // must never prevent the indicative plan from rendering or updating.
  if(buildingGroup){
-  try{drawBuildingUnsafe();}
+  try{if($('coordinated3dMode')?.checked)drawCoordinatedBuilding();else drawBuildingUnsafe();}
   catch(error){
    console.error('TW&D 3D model generation failed:',error);
    try{
@@ -539,6 +590,7 @@ function drawBuilding(){
  try{
   const w=clamp(+$('width').value||12,4,80),d=clamp(+$('depth').value||18,4,80),n=clamp(+$('storeys').value||1,1,4);
   drawPlan(w,d,n,getVisualSettings());
+  if($('coordinated3dMode')?.checked)$('footprintValue').textContent=coordinatedModel(readArchitecturalInputs()).area.toFixed(2)+' m²';
  }catch(planError){
   console.error('TW&D plan drawing failed:',planError);
   const w=clamp(+$('width').value||12,4,80),d=clamp(+$('depth').value||18,4,80);
@@ -927,12 +979,14 @@ try{
  const initialWidth=clamp(+$('width').value||12,4,80),initialDepth=clamp(+$('depth').value||18,4,80),initialFloors=clamp(+$('storeys').value||1,1,4);
  drawPlan(initialWidth,initialDepth,initialFloors,getVisualSettings());
 }catch(initialPlanError){console.error('TW&D initial plan render failed:',initialPlanError);}
+const modeLabel=document.createElement('label');
+modeLabel.style.cssText='display:flex;align-items:center;gap:8px;margin:10px 0;color:#314761;font-size:13px';
+const modeToggle=document.createElement('input');modeToggle.type='checkbox';modeToggle.id='coordinated3dMode';modeToggle.checked=true;modeToggle.style.width='auto';
+modeLabel.append(modeToggle,document.createTextNode('Use coordinated 3D wall/opening model (flat-roof study). Turn off for decorative visualisation.'));
+$('viewer').parentElement.insertAdjacentElement('afterend',modeLabel);
+modeToggle.addEventListener('change',()=>{drawBuilding();setCameraView('perspective')});
 setup3D();
 try {
- const readArchitecturalInputs=()=>{
-  const key=$('floorPlanLevel').value;
-  return {w:+$('width').value,d:+$('depth').value,n:+$('storeys').value,h:+$('floorHeight').value,shape:$('buildingShape').value,pw:+$('plotWidth').value,pd:+$('plotDepth').value,side:+$('sideSetback').value,front:+$('frontSetback').value,orientation:$('plotOrientation').value,roof:$('roofType').selectedOptions[0]?.textContent,project:$('projectName').value,names:{...floorRoomNames,[key]:$('roomNames').value},layouts:{...floorLayouts,[key]:{room_count:+$('roomCount').value,split_x:+$('primarySplitX').value/100,split_y:+$('primarySplitY').value/100,partition_direction:$('partitionDirection').value}}};
- };
  const updateArchitecturalSheets=mountDrawingPackage(document.querySelector('.ds-grid'),readArchitecturalInputs);
  $('refreshPreview').addEventListener('click',updateArchitecturalSheets);
 } catch(error){console.error('TW&D architectural sheet panel failed:',error);}
