@@ -1,0 +1,43 @@
+name: Established BIM integration checks
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - bim-review/**
+      - tests/bim-review.test.mjs
+      - .github/workflows/bim-review-checks.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ifc-authoring-and-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pip install ifcopenshell==0.8.5
+      - name: Author real IFC fixture
+        run: |
+          python - <<'PY'
+          import sys
+          sys.path.insert(0, "bim-review")
+          from author_ifc import build
+          import ifcopenshell
+          import ifcopenshell.geom
+          m=build({"name":"Technical test only","storeys":[{"elevation":0,"walls":[{"start":[0,0],"end":[5,0]},{"start":[5,0],"end":[5,4]},{"start":[5,4],"end":[0,4]}]}]})
+          m.write("/tmp/twd-bim-fixture.ifc")
+          reopened=ifcopenshell.open("/tmp/twd-bim-fixture.ifc")
+          assert reopened.schema=="IFC4" and len(reopened.by_type("IfcWall"))==3
+          for w in reopened.by_type("IfcWall"):
+              assert len(ifcopenshell.geom.create_shape(ifcopenshell.geom.settings(),w).geometry.verts)>0
+          print("PASS: IfcOpenShell authored and reopened 3 valid wall geometries")
+          PY
+      - run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.51.1 three@0.180.0 web-ifc@0.0.77
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/bim-review.test.mjs /tmp/twd-bim-fixture.ifc
