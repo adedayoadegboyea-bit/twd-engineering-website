@@ -28,9 +28,26 @@ function gridRooms(w,d,rings,n,sx=.5,sy=.5,direction='mixed'){
  return cells.sort((a,b)=>a.y-b.y||a.x-b.x)
 }
 function furniture(c,name){let {x,y,w,h}=c;let z=Math.min(w,h);if(z<1.8)return '';let a=x+.22,b=y+.22,f=Math.min(w-.44,1.6),g=Math.min(h-.44,2);if(/bedroom|master bed/i.test(name))return rect(a,b,f,g,'#e4dcd0','#718096')+rect(a+.08,b+.08,f-.16,.36,'#fff','#718096');if(/wc|bath|toilet/i.test(name))return rect(a,b,.5,.7,'#fff','#789')+'<ellipse cx="'+(a+.25)+'" cy="'+(b+.4)+'" rx=".17" ry=".23" fill="none" stroke="#789" stroke-width=".035"/>'+rect(a+.65,b,.55,.45,'#fff','#789');if(/kitchen/i.test(name))return rect(a,b,Math.min(w-.44,3),.6,'#d5dce0','#789');if(/stair/i.test(name))return Array.from({length:10},(_,i)=>line(a,b+i*g/10,a+f,b+i*g/10,'#789',.025)).join('')+rect(a,b,f,g,'none','#789');if(/living|lounge|reception/i.test(name))return rect(a,b,f,.7,'#d5dce0','#789')+rect(a,b+.88,.75,.55,'#e4dcd0','#789');if(/class|office|study|dining/i.test(name))return rect(a,b,f,.8,'#e4dcd0','#789');return ''}
+function corridorRooms(w,d,n,names,p,cfg){
+ // A double-loaded hall concept for sufficiently sized rectangular buildings.
+ // The hall is a gross zone, not a certified accessible corridor.
+ const institutional=/school|institutional|commercial|office/i.test(p.type||'');
+ const hall= institutional?2.1:1.5, left=(w-hall)*clamp(+cfg.split_x||.5,.35,.65),right=w-left-hall;
+ if(left<2.5||right<2.5||d<7||d/Math.ceil(n/2)<2.4)return null;
+ const rooms=[],lc=Math.ceil(n/2),rc=n-lc;
+ for(let side=0;side<2;side++){
+  const count=side===0?lc:rc,x=side===0?0:left+hall,ww=side===0?left:right;
+  let y=0;
+  for(let j=0;j<count;j++){
+   const h=j===count-1?d-y:d/count;
+   rooms.push({x,y,w:ww,h,name:names[rooms.length]||'Room '+(rooms.length+1)});y+=h;
+  }
+ }
+ rooms.push({x:left,y:0,w:hall,h:d,name:'Circulation',circulation:true});return rooms;
+}
 export function model(p){
  const w=clamp(+p.w||12,4,80),d=clamp(+p.d||18,4,80),n=clamp(Math.round(+p.n||1),1,4),h=clamp(+p.h||3.2,2.7,5),rings=footprint(w,d,p.shape);
- const floors=levels.slice(0,n).map((key,i)=>{let cfg=p.layouts?.[key]||{},names=String(p.names?.[key]||'').split(',').map(s=>s.trim()).filter(Boolean);let rooms=gridRooms(w,d,rings,clamp(Math.max(+cfg.room_count||4,names.length),2,12),+cfg.split_x||.5,+cfg.split_y||.5,cfg.partition_direction).map((c,i)=>({...c,name:names[i]||'Zone '+(i+1)}));return {key,i,rooms}});
+ const floors=levels.slice(0,n).map((key,i)=>{let cfg=p.layouts?.[key]||{},names=String(p.names?.[key]||'').split(',').map(s=>s.trim()).filter(Boolean);let count=clamp(Math.max(+cfg.room_count||4,names.length),2,12);let rooms=(p.shape==='rectangle'&&count>=3?corridorRooms(w,d,count,names,p,cfg):null)||gridRooms(w,d,rings,count,+cfg.split_x||.5,+cfg.split_y||.5,cfg.partition_direction).map((c,i)=>({...c,name:names[i]||'Zone '+(i+1)}));return {key,i,rooms}});
  return {...p,w,d,n,h,rings,floors,area:area(rings)}
 }
 // Build shared boundary segments, splitting at every adjoining room vertex.
@@ -48,8 +65,8 @@ function wallsForFloor(m,f){
 export function coordinatedWalls(m,f){
  const segments=wallsForFloor(m,f),used=new Set(),parent=new Map(f.rooms.map(c=>[c,c])),find=c=>{while(parent.get(c)!==c)c=parent.get(c);return c};
  // One indicative opening per selected spanning-tree edge; avoid pretending this resolves circulation.
- for(let s of segments.filter(s=>s.rooms.length===2&&s.b-s.a>=1.35).sort((a,b)=>(b.b-b.a)-(a.b-a.a))){let [a,b]=s.rooms,pa=find(a),pb=find(b);if(pa!==pb){parent.set(pa,pb);s.open='door'}}
- let entrance=segments.filter(s=>s.rooms.length===1&&s.b-s.a>=1.6&&s.axis==='h'&&Math.abs(s.k-m.d)<1e-7).sort((a,b)=>(b.b-b.a)-(a.b-a.a))[0]||segments.find(s=>s.rooms.length===1&&s.b-s.a>=1.6);
+ for(let s of segments.filter(s=>s.rooms.length===2&&s.b-s.a>=1.35).sort((a,b)=>Number(b.rooms.some(r=>r.circulation))-Number(a.rooms.some(r=>r.circulation))||(b.b-b.a)-(a.b-a.a))){let [a,b]=s.rooms,pa=find(a),pb=find(b);if(pa!==pb){parent.set(pa,pb);s.open='door'}}
+ let entrance=segments.filter(s=>s.rooms.length===1&&s.b-s.a>=1.4&&s.axis==='h'&&Math.abs(s.k-m.d)<1e-7).sort((a,b)=>Number(b.rooms[0].circulation)-Number(a.rooms[0].circulation)||(b.b-b.a)-(a.b-a.a))[0]||segments.find(s=>s.rooms.length===1&&s.b-s.a>=1.6);
  if(entrance&&f.i===0)entrance.open='door';
  for(let s of segments.filter(s=>s.rooms.length===1&&!s.open&&s.b-s.a>=1.7).sort((a,b)=>(b.b-b.a)-(a.b-a.a))){let c=s.rooms[0];if(!used.has(c)){s.open='window';used.add(c)}}
  return segments.map(s=>{let length=s.open==='door'?.9:s.open==='window'?Math.min(1.5,(s.b-s.a)*.6):0,mid=(s.a+s.b)/2;return {...s,thickness:s.rooms.length===1?.20:.12,p:mid-length/2,q:mid+length/2,sill:s.open==='window'?.9:0,head:s.open==='window'?Math.min(2.1,m.h-.25):s.open==='door'?Math.min(2.1,m.h-.25):0}});
@@ -60,18 +77,22 @@ function planWalls(m,f){
   if(!open){body+=wall(a,b);continue}
   let length=q-p;body+=wall(a,p)+wall(q,b);
   if(open==='window'){let [x,y]=point(p),[X,Y]=point(q);body+=line(x,y,X,Y,'#4d91b4',.07)+line(x+(axis==='v'?.07:0),y+(axis==='h'?.07:0),X+(axis==='v'?.07:0),Y+(axis==='h'?.07:0),'#4d91b4',.025)}
-  else{let c=rooms[0],sign=axis==='h'?(c.y+c.h/2>k?1:-1):(c.x+c.w/2>k?1:-1),[x,y]=point(p),[X,Y]=point(q),lx=x+(axis==='v'?sign*length:0),ly=y+(axis==='h'?sign*length:0);body+=line(x,y,lx,ly,'#987043',.035)+'<path d="M '+X+' '+Y+' A '+length+' '+length+' 0 0 '+(axis==='h'?(sign>0?1:0):(sign>0?0:1))+' '+lx+' '+ly+'" stroke="#987043" stroke-width=".025" fill="none"/>'}
+  else{let c=rooms.find(r=>!r.circulation)||rooms[0],sign=axis==='h'?(c.y+c.h/2>k?1:-1):(c.x+c.w/2>k?1:-1),[x,y]=point(p),[X,Y]=point(q),lx=x+(axis==='v'?sign*length:0),ly=y+(axis==='h'?sign*length:0);body+=line(x,y,lx,ly,'#987043',.035)+'<path d="M '+X+' '+Y+' A '+length+' '+length+' 0 0 '+(axis==='h'?(sign>0?1:0):(sign>0?0:1))+' '+lx+' '+ly+'" stroke="#987043" stroke-width=".025" fill="none"/>'}
  }
  return body
 }
 export function floorGraphic(m,f){let body='<path d="'+path(m.rings)+'" fill="#f6f4ee" fill-rule="evenodd"/>';
- for(const c of f.rooms){let {x,y,w,h,name}=c;body+=furniture(c,name);let fs=Math.min(.25,w/(Math.max(name.length,8)*.60),h*.12);body+=label(x+w/2,y+h*.60,name,fs)+label(x+w/2,y+h*.60+fs*1.35,mm(w)+' × '+mm(h),fs*.8)+label(x+w/2,y+h*.60+fs*2.6,(w*h).toFixed(1)+' m² gross zone',fs*.75)}
+ for(const c of f.rooms){let {x,y,w,h,name}=c;let fill=c.circulation?'#e8edf2':/bath|wc|toilet|laundry/i.test(name)?'#e9f3f6':/kitchen/i.test(name)?'#f0e9dc':'#faf9f5';
+ body+=rect(x+.08,y+.08,Math.max(.01,w-.16),Math.max(.01,h-.16),fill,'none',0)+furniture(c,name);
+ if(c.circulation){body+='<text x="'+(x+w/2)+'" y="'+(y+h/2)+'" transform="rotate(-90 '+(x+w/2)+' '+(y+h/2)+')" text-anchor="middle" font-family="Arial" font-size=".24" fill="#334155">CIRCULATION · '+mm(w)+' mm gross</text>';continue}
+ let fs=Math.min(.30,w/(Math.max(name.length,8)*.58),h*.13),ly=y+h*.68;
+ body+=label(x+w/2,ly,name,fs)+label(x+w/2,ly+fs*1.35,mm(w)+' × '+mm(h),fs*.8)+label(x+w/2,ly+fs*2.6,(w*h).toFixed(1)+' m²',fs*.75)}
  body+=planWalls(m,f);
- for(let i=0;i<f.rooms.length;i++){let c=f.rooms[i];body+='<rect data-room-index="'+i+'" x="'+(c.x+.12)+'" y="'+(c.y+.12)+'" width="'+Math.max(.01,c.w-.24)+'" height="'+Math.max(.01,c.h-.24)+'" fill="transparent" style="cursor:pointer"/>'}
+ for(let i=0;i<f.rooms.length;i++){let c=f.rooms[i];if(c.circulation)continue;body+='<rect data-room-index="'+i+'" x="'+(c.x+.12)+'" y="'+(c.y+.12)+'" width="'+Math.max(.01,c.w-.24)+'" height="'+Math.max(.01,c.h-.24)+'" fill="transparent" style="cursor:pointer"/>'}
  body+=dim(0,-.65,m.w,-.65,mm(m.w))+dim(-.65,0,-.65,m.d,mm(m.d))+label(m.w/2,m.d+.55,'Gross footprint '+m.area.toFixed(2)+' m²',.24)+label(m.w/2,m.d+.9,'Openings indicative — verify access, egress and circulation',.20);
  return body}
 export function activeFloorPreview(m,key){
- const f=m.floors.find(f=>f.key===key)||m.floors[0];return sheet(m,'A-'+(101+f.i),'Coordinated floor '+(f.i+1),floorGraphic(m,f),m.w,m.d+1)
+ const f=m.floors.find(f=>f.key===key)||m.floors[0];let pad=Math.max(1.2,Math.max(m.w,m.d)*.035);return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+[-pad,-pad,m.w+2*pad,m.d+2*pad+.4].join(' ')+'" role="img" aria-label="Floor '+(f.i+1)+' concept plan"><rect x="'+(-pad)+'" y="'+(-pad)+'" width="'+(m.w+2*pad)+'" height="'+(m.d+2*pad+.4)+'" fill="#fff"/>'+floorGraphic(m,f)+'</svg>'
 }
 function siteGraphic(m){const pw=Math.max(1,+m.pw||30),pd=Math.max(1,+m.pd||40),s=Math.max(0,+m.side||0),f=Math.max(0,+m.front||0),x=Math.max(s,(pw-m.w)/2),y=Math.max(f,(pd-m.d+f-s)/2),fit=x+m.w<=pw-s+1e-8&&y+m.d<=pd-s+1e-8;
  return {w:Math.max(pw,x+m.w),h:Math.max(pd,y+m.d)+1.5,body:rect(0,0,pw,pd,'#f3f7ed','#557b55',.07)+rect(s,f,Math.max(0,pw-2*s),Math.max(0,pd-f-s),'none','#ba923f',.035)+'<g transform="translate('+x+' '+y+')"><path d="'+path(m.rings)+'" fill="#dbe8f2" fill-rule="evenodd" stroke="'+(fit?'#274d78':'#b42318')+'" stroke-width=".15"/></g>'+dim(0,-.5,pw,-.5,mm(pw))+dim(-.6,0,-.6,pd,mm(pd))+label(pw/2,pd+.55,fit?'Rectangular plot fit — verify registered survey':'WARNING: building exceeds entered setback envelope',.30)+label(pw/2,pd+1,'Front '+mm(f)+' mm / side & rear '+mm(s)+' mm; top of plan: '+(m.orientation||'north'),.25)}}
