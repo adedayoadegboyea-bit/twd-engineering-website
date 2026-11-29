@@ -3,7 +3,7 @@ import * as THREE from 'https://esm.sh/three@0.180.0';
 import { OrbitControls } from 'https://esm.sh/three@0.180.0/examples/jsm/controls/OrbitControls.js';
 import { GLTFExporter } from 'https://esm.sh/three@0.180.0/examples/jsm/exporters/GLTFExporter.js';
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './supabase-config.js';
-import { mountDrawingPackage, model as coordinatedModel, coordinatedWalls } from './architectural-sheets.js';
+import { mountDrawingPackage, model as coordinatedModel, coordinatedWalls, activeFloorPreview } from './architectural-sheets.js';
 
 const supabase=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const $=id=>document.getElementById(id);
@@ -567,7 +567,7 @@ function drawCoordinatedBuilding(){
  }
  if(mode==='exterior')addFootprintPlate(buildingGroup,m.w,m.d,$('buildingShape').value,m.n*m.h,.18,roof);
  $('footprintValue').textContent=m.area.toFixed(2)+' m²';$('storeyValue').textContent=String(m.n);$('roofValue').textContent='Flat · coordination';
- if(camera&&controls&&!cameraInteracted)setCameraView('perspective');
+ if(camera&&controls&&!cameraInteracted){setCameraView('perspective');const span=Math.max(m.w,m.d,m.n*m.h);camera.far=Math.max(600,span*15);camera.updateProjectionMatrix();controls.maxDistance=Math.max(260,span*12);}
  $('viewerStatus').textContent='Coordinated geometry · shared plan walls and openings · flat-roof study, not for construction.';
 }
 
@@ -589,8 +589,13 @@ function drawBuilding(){
  }
  try{
   const w=clamp(+$('width').value||12,4,80),d=clamp(+$('depth').value||18,4,80),n=clamp(+$('storeys').value||1,1,4);
-  drawPlan(w,d,n,getVisualSettings());
-  if($('coordinated3dMode')?.checked)$('footprintValue').textContent=coordinatedModel(readArchitecturalInputs()).area.toFixed(2)+' m²';
+  if($('coordinated3dMode')?.checked){
+   const m=coordinatedModel(readArchitecturalInputs());
+   $('planDrawing').innerHTML=activeFloorPreview(m,$('floorPlanLevel').value);
+   $('footprintValue').textContent=m.area.toFixed(2)+' m²';
+   $('storeyValue').textContent=String(m.n);
+   $('roofValue').textContent='Flat · coordination';
+  }else drawPlan(w,d,n,getVisualSettings());
  }catch(planError){
   console.error('TW&D plan drawing failed:',planError);
   const w=clamp(+$('width').value||12,4,80),d=clamp(+$('depth').value||18,4,80);
@@ -700,7 +705,7 @@ function drawPlan(w,d,n,v=getVisualSettings()){
  $('planDrawing').innerHTML=`<svg viewBox="0 0 520 360" role="img" aria-label="Conceptual ${shape}-shaped building footprint located within a plot boundary"><rect x="${px}" y="${py}" width="${plotPx}" height="${plotPy}" fill="#f7f9f4" stroke="#557b55" stroke-width="2" stroke-dasharray="6 4"/><rect x="${px+setback}" y="${py+front}" width="${Math.max(1,plotPx-2*setback)}" height="${Math.max(1,plotPy-front-setback)}" fill="none" stroke="#c19a55" stroke-dasharray="4 4"/><path d="${outline}" fill="${fill}" fill-rule="evenodd" stroke="${footprintStroke}" stroke-width="${lw+3}" stroke-linejoin="round"/><defs><clipPath id="footprintClip"><path d="${outline}" fill-rule="evenodd"/></clipPath></defs><g clip-path="url(#footprintClip)">${roomLines.join('')}</g>${doorSvg}${windowSvg}${dimensionSvg}${roomDimensionSvg}${labelSvg}<text x="${px+plotPx/2}" y="${Math.max(14,py-8)}" font-size="10" fill="#42617d" text-anchor="middle">PLOT ${plotW.toFixed(1)} m × ${plotD.toFixed(1)} m</text><text x="${px+plotPx/2}" y="${py+plotPy+14}" font-size="9" fill="#557b55" text-anchor="middle">LAND SURVEY BOUNDARY · CONCEPT SITE FIT</text><text x="${px+plotPx-8}" y="${py+14}" font-size="12" font-weight="bold" fill="#263d55" text-anchor="end">${north} ↑</text><text x="260" y="350" font-size="9" fill="#708197" text-anchor="middle">${$("floorPlanLevel").selectedOptions[0].textContent} · ${n}-storey ${shape}-shape concept · Approx. footprint ${area} m² · Setbacks indicative</text></svg><div class="site-plan-legend"><span>Green dashed: plot boundary</span><span>Gold dashed: indicative setback envelope</span><span>Blue line: building footprint</span></div>`;
 }
 function clamp(v,min,max){return Math.max(min,Math.min(max,v))}
-function collectBrief(){return {client_name:$('clientName').value.trim(),client_email:$('clientEmail').value.trim()||null,client_phone:$('clientPhone').value.trim()||null,project_name:$('projectName').value.trim(),project_type:$('projectType').value,site_location:$('siteLocation').value.trim()||null,site_dimensions:{width_m:+$('width').value,depth_m:+$('depth').value,floor_height_m:+$('floorHeight').value,storeys:+$('storeys').value,footprint_m2:+$('width').value*+$('depth').value,plot_width_m:+$('plotWidth').value,plot_depth_m:+$('plotDepth').value,front_setback_m:+$('frontSetback').value,side_setback_m:+$('sideSetback').value},building_requirements:{description:$('requirements').value.trim(),roof_type:$('roofType').value,custom_roof_description:$('customRoof').value.trim()||null,required_drawings:[...document.querySelectorAll('input[name="drawingType"]:checked')].map(x=>x.value)},visual_settings:getVisualSettings()}}
+function collectBrief(){return {client_name:$('clientName').value.trim(),client_email:$('clientEmail').value.trim()||null,client_phone:$('clientPhone').value.trim()||null,project_name:$('projectName').value.trim(),project_type:$('projectType').value,site_location:$('siteLocation').value.trim()||null,site_dimensions:{width_m:+$('width').value,depth_m:+$('depth').value,floor_height_m:+$('floorHeight').value,storeys:+$('storeys').value,footprint_m2:coordinatedModel(readArchitecturalInputs()).area,plot_width_m:+$('plotWidth').value,plot_depth_m:+$('plotDepth').value,front_setback_m:+$('frontSetback').value,side_setback_m:+$('sideSetback').value},building_requirements:{description:$('requirements').value.trim(),roof_type:$('roofType').value,custom_roof_description:$('customRoof').value.trim()||null,required_drawings:[...document.querySelectorAll('input[name="drawingType"]:checked')].map(x=>x.value)},visual_settings:getVisualSettings()}}
 async function saveDesign(e){e?.preventDefault();if(!currentUser){$('formStatus').textContent='Please sign in to your TW&D client account, then return here to save your project.';return}
  const b=collectBrief();if(!b.client_name||!b.project_name||b.site_dimensions.width_m<4||b.site_dimensions.depth_m<4){$('formStatus').textContent='Please enter a client name, project name and valid building dimensions.';return}
  if(b.building_requirements.roof_type==='custom'&&!b.building_requirements.custom_roof_description){$('formStatus').textContent='Please describe your custom roof.';return}
@@ -920,9 +925,9 @@ $('retryPreview').addEventListener('click',()=>{setup3D();if(renderer)setCameraV
 
 $('designForm').addEventListener('submit',saveDesign);$('uploadProjectFiles').addEventListener('click',uploadProjectDocuments);$('requestTakeoff').addEventListener('click',requestAutomatedTakeoff);$('printBrief').addEventListener('click',()=>window.print());
 $('downloadGlb').addEventListener('click',()=>{if(!buildingGroup)return;const exporter=new GLTFExporter();$('viewerStatus').textContent='Preparing 3D model file…';exporter.parse(buildingGroup,result=>{const blob=new Blob([result],{type:'model/gltf-binary'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='twd-building-concept-preview.glb';a.click();URL.revokeObjectURL(url);$('viewerStatus').textContent='Concept model exported as GLB. This is a visual massing model, not a CAD or structural file.';},error=>{$('viewerStatus').textContent='Model export failed: '+(error.message||'Please try again.');},{binary:true});});
-function exportFootprintSvg(){const svg=$('planDrawing').querySelector('svg');if(!svg)return null;const clone=svg.cloneNode(true);clone.setAttribute('xmlns','http://www.w3.org/2000/svg');clone.setAttribute('width','520');clone.setAttribute('height','360');clone.setAttribute('role','img');clone.setAttribute('aria-label','TW&D Engineering conceptual footprint plan');return new XMLSerializer().serializeToString(clone);}
+function exportFootprintSvg(){const svg=$('planDrawing').querySelector('svg');if(!svg)return null;const clone=svg.cloneNode(true);clone.setAttribute('xmlns','http://www.w3.org/2000/svg');const vb=svg.viewBox.baseVal;clone.setAttribute('width','520');clone.setAttribute('height',String(Math.max(1,Math.round(520*vb.height/Math.max(1,vb.width)))));clone.setAttribute('role','img');clone.setAttribute('aria-label','TW&D Engineering conceptual footprint plan');return new XMLSerializer().serializeToString(clone);}
  $('downloadSvg').addEventListener('click',()=>{const source=exportFootprintSvg();if(!source)return;const blob=new Blob([source],{type:'image/svg+xml;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='twd-footprint-concept-vector.svg';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);});
- $('downloadPng').addEventListener('click',()=>{const source=exportFootprintSvg();if(!source)return;const status=$('viewerStatus');status.textContent='Rendering high-resolution 6000 px plan…';const blob=new Blob([source],{type:'image/svg+xml;charset=utf-8'});const sourceUrl=URL.createObjectURL(blob);const img=new Image();img.onload=()=>{try{const width=6000,height=Math.round(6000*360/520),canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;const ctx=canvas.getContext('2d');ctx.fillStyle='#ffffff';ctx.fillRect(0,0,width,height);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(img,0,0,width,height);canvas.toBlob(png=>{if(!png){status.textContent='PNG export failed. Please use the vector SVG export.';URL.revokeObjectURL(sourceUrl);return;}const pngUrl=URL.createObjectURL(png),a=document.createElement('a');a.href=pngUrl;a.download='twd-footprint-concept-6000px.png';a.click();setTimeout(()=>URL.revokeObjectURL(pngUrl),2000);status.textContent='High-resolution 6000 px PNG exported. For unlimited scaling, use the vector SVG export.';URL.revokeObjectURL(sourceUrl);},'image/png');}catch(error){status.textContent='High-resolution export failed: '+(error.message||'Please use SVG.');URL.revokeObjectURL(sourceUrl);}};img.onerror=()=>{status.textContent='Could not render the plan image. Please use the vector SVG export.';URL.revokeObjectURL(sourceUrl);};img.src=sourceUrl;});
+ $('downloadPng').addEventListener('click',()=>{const source=exportFootprintSvg();if(!source)return;const status=$('viewerStatus');status.textContent='Rendering high-resolution 6000 px plan…';const blob=new Blob([source],{type:'image/svg+xml;charset=utf-8'});const sourceUrl=URL.createObjectURL(blob);const img=new Image();img.onload=()=>{try{const width=6000,height=Math.max(1,Math.round(6000*img.height/Math.max(1,img.width))),canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;const ctx=canvas.getContext('2d');ctx.fillStyle='#ffffff';ctx.fillRect(0,0,width,height);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(img,0,0,width,height);canvas.toBlob(png=>{if(!png){status.textContent='PNG export failed. Please use the vector SVG export.';URL.revokeObjectURL(sourceUrl);return;}const pngUrl=URL.createObjectURL(png),a=document.createElement('a');a.href=pngUrl;a.download='twd-footprint-concept-6000px.png';a.click();setTimeout(()=>URL.revokeObjectURL(pngUrl),2000);status.textContent='High-resolution 6000 px PNG exported. For unlimited scaling, use the vector SVG export.';URL.revokeObjectURL(sourceUrl);},'image/png');}catch(error){status.textContent='High-resolution export failed: '+(error.message||'Please use SVG.');URL.revokeObjectURL(sourceUrl);}};img.onerror=()=>{status.textContent='Could not render the plan image. Please use the vector SVG export.';URL.revokeObjectURL(sourceUrl);};img.src=sourceUrl;});
 
  // Architectural view export: capture the actual WebGL scene, not the SVG footprint.
  function architecturalExportSize(width,height,longEdge,maxWidth,maxHeight,pixelBudget){
@@ -940,7 +945,7 @@ function exportFootprintSvg(){const svg=$('planDrawing').querySelector('svg');if
   try{
    const gl=currentRenderer.getContext(),viewport=gl.getParameter(gl.MAX_VIEWPORT_DIMS),bufferLimit=gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),textureLimit=gl.getParameter(gl.MAX_TEXTURE_SIZE);
    const mobile=matchMedia('(max-width: 760px)').matches;
-   const size=architecturalExportSize(originalSize.x,originalSize.y,longEdge,Math.min(viewport[0],bufferLimit,textureLimit),Math.min(viewport[1],bufferLimit,textureLimit),mobile?12000000:24000000);
+   const size=architecturalExportSize(originalSize.x,originalSize.y,longEdge,Math.min(viewport[0],bufferLimit,textureLimit),Math.min(viewport[1],bufferLimit,textureLimit),mobile?12000000:36000000);
    if(size.width<64||size.height<64)throw new Error('Graphics surface is too small.');
    buttons.forEach(b=>b.disabled=true);
    status.textContent='Capturing actual 3D view at '+size.width+' × '+size.height+' pixels…';
@@ -973,7 +978,8 @@ function exportFootprintSvg(){const svg=$('planDrawing').querySelector('svg');if
  const rearViewButton=addArchitecturalButton($('viewFront'),'viewRear','Rear',()=>showExteriorView('rear'));
  addArchitecturalButton($('viewSide'),'viewLeft','Opposite side',()=>showExteriorView('left'));
  const export4kButton=addArchitecturalButton($('downloadPng'),'download3d4k','Download 3D PNG (up to 4K)',()=>exportArchitecturalView(3840),true);
- addArchitecturalButton(export4kButton,'download3d6k','Download 3D PNG (up to 6K)',()=>exportArchitecturalView(6000),true);
+ const export6kButton=addArchitecturalButton(export4kButton,'download3d6k','Download 3D PNG (up to 6K)',()=>exportArchitecturalView(6000),true);
+ addArchitecturalButton(export6kButton,'download3d8k','Download 3D PNG (up to 8K)',()=>exportArchitecturalView(7680),true);
 
 try{
  const initialWidth=clamp(+$('width').value||12,4,80),initialDepth=clamp(+$('depth').value||18,4,80),initialFloors=clamp(+$('storeys').value||1,1,4);
@@ -986,6 +992,7 @@ modeLabel.append(modeToggle,document.createTextNode('Use coordinated 3D wall/ope
 $('viewer').parentElement.insertAdjacentElement('afterend',modeLabel);
 modeToggle.addEventListener('change',()=>{drawBuilding();setCameraView('perspective')});
 setup3D();
+drawBuilding();
 try {
  const updateArchitecturalSheets=mountDrawingPackage(document.querySelector('.ds-grid'),readArchitecturalInputs);
  $('refreshPreview').addEventListener('click',updateArchitecturalSheets);
