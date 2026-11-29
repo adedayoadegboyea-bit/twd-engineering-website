@@ -71,28 +71,72 @@ export function coordinatedWalls(m,f){
  for(let s of segments.filter(s=>s.rooms.length===1&&!s.open&&s.b-s.a>=1.7).sort((a,b)=>(b.b-b.a)-(a.b-a.a))){let c=s.rooms[0];if(!used.has(c)){s.open='window';used.add(c)}}
  return segments.map(s=>{let length=s.open==='door'?.9:s.open==='window'?Math.min(1.5,(s.b-s.a)*.6):0,mid=(s.a+s.b)/2;return {...s,thickness:s.rooms.length===1?.20:.12,p:mid-length/2,q:mid+length/2,sill:s.open==='window'?.9:0,head:s.open==='window'?Math.min(2.1,m.h-.25):s.open==='door'?Math.min(2.1,m.h-.25):0}});
 }
+
+const ink='#18293c',fine='#526273';
+const fmt=n=>String(mm(n));
 function planWalls(m,f){
- let body='';
- for(let s of coordinatedWalls(m,f)){let {axis,k,a,b,rooms,open,p,q}=s,th=s.thickness,point=t=>axis==='h'?[t,k]:[k,t],wall=(p,q)=>line(...point(p),...point(q),'#24364b',th);
+ let body='',di=0,wi=0;
+ for(let s of coordinatedWalls(m,f)){
+  const {axis,k,a,b,rooms,open,p,q}=s,th=s.thickness,point=t=>axis==='h'?[t,k]:[k,t];
+  const wall=(a,b)=>{if(b-a<1e-7)return '';return axis==='h'?rect(a,k-th/2,b-a,th,'#c7cdd3',ink,.022):rect(k-th/2,a,th,b-a,'#c7cdd3',ink,.022)};
   if(!open){body+=wall(a,b);continue}
-  let length=q-p;body+=wall(a,p)+wall(q,b);
-  if(open==='window'){let [x,y]=point(p),[X,Y]=point(q);body+=line(x,y,X,Y,'#4d91b4',.07)+line(x+(axis==='v'?.07:0),y+(axis==='h'?.07:0),X+(axis==='v'?.07:0),Y+(axis==='h'?.07:0),'#4d91b4',.025)}
-  else{let c=rooms.find(r=>!r.circulation)||rooms[0],sign=axis==='h'?(c.y+c.h/2>k?1:-1):(c.x+c.w/2>k?1:-1),[x,y]=point(p),[X,Y]=point(q),lx=x+(axis==='v'?sign*length:0),ly=y+(axis==='h'?sign*length:0);body+=line(x,y,lx,ly,'#987043',.035)+'<path d="M '+X+' '+Y+' A '+length+' '+length+' 0 0 '+(axis==='h'?(sign>0?1:0):(sign>0?0:1))+' '+lx+' '+ly+'" stroke="#987043" stroke-width=".025" fill="none"/>'}
+  const length=q-p,[x,y]=point(p),[X,Y]=point(q);body+=wall(a,p)+wall(q,b);
+  if(open==='window'){
+   wi++;
+   for(let off of [-th/2,0,th/2])body+=line(x+(axis==='v'?off:0),y+(axis==='h'?off:0),X+(axis==='v'?off:0),Y+(axis==='h'?off:0),ink,.018);
+   body+=axis==='h'?line((x+X)/2,y-th/2,(x+X)/2,y+th/2,ink,.018):line(x-th/2,(y+Y)/2,x+th/2,(y+Y)/2,ink,.018);
+   const c=rooms[0],sign=axis==='h'?(c.y+c.h/2>k?1:-1):(c.x+c.w/2>k?1:-1);
+   body+=label((x+X)/2+(axis==='v'?sign*.36:0),(y+Y)/2+(axis==='h'?sign*.35:0),'W'+String(wi).padStart(2,'0'),.14,'middle',fine);
+  }else{
+   di++;
+   let c=rooms.find(r=>!r.circulation)||rooms[0],sign=axis==='h'?(c.y+c.h/2>k?1:-1):(c.x+c.w/2>k?1:-1),lx=x+(axis==='v'?sign*length:0),ly=y+(axis==='h'?sign*length:0);
+   body+=line(x,y,lx,ly,ink,.025)+'<path d="M '+X+' '+Y+' A '+length+' '+length+' 0 0 '+(axis==='h'?(sign>0?1:0):(sign>0?0:1))+' '+lx+' '+ly+'" stroke="'+fine+'" stroke-width=".017" fill="none"/>';
+   body+=label((x+X)/2+(axis==='v'?sign*.36:0),(y+Y)/2+(axis==='h'?sign*.35:0),'D'+String(di).padStart(2,'0'),.14,'middle',fine);
+  }
  }
  return body
 }
-export function floorGraphic(m,f){let body='<path d="'+path(m.rings)+'" fill="#f6f4ee" fill-rule="evenodd"/>';
- for(const c of f.rooms){let {x,y,w,h,name}=c;let fill=c.circulation?'#e8edf2':/bath|wc|toilet|laundry/i.test(name)?'#e9f3f6':/kitchen/i.test(name)?'#f0e9dc':'#faf9f5';
- body+=rect(x+.08,y+.08,Math.max(.01,w-.16),Math.max(.01,h-.16),fill,'none',0)+furniture(c,name);
- if(c.circulation){body+='<text x="'+(x+w/2)+'" y="'+(y+h/2)+'" transform="rotate(-90 '+(x+w/2)+' '+(y+h/2)+')" text-anchor="middle" font-family="Arial" font-size=".24" fill="#334155">CIRCULATION · '+mm(w)+' mm gross</text>';continue}
- let fs=Math.min(.30,w/(Math.max(name.length,8)*.58),h*.13),ly=y+h*.68;
- body+=label(x+w/2,ly,name,fs)+label(x+w/2,ly+fs*1.35,mm(w)+' × '+mm(h),fs*.8)+label(x+w/2,ly+fs*2.6,(w*h).toFixed(1)+' m²',fs*.75)}
- body+=planWalls(m,f);
+function chain(values,axis,at,edge,fs){
+ const sorted=[...new Set(values.map(v=>Math.round(v*1000)/1000))].sort((a,b)=>a-b);
+ let out='';
+ for(let v of sorted){
+  out+=axis==='h'?line(v,edge,v,at+(at<edge?-.12:.12),fine,.012):line(edge,v,at+(at<edge?-.12:.12),v,fine,.012);
+  const [x,y]=axis==='h'?[v,at]:[at,v];out+=line(x-.07,y+.07,x+.07,y-.07,ink,.022);
+ }
+ for(let i=1;i<sorted.length;i++){
+  const a=sorted[i-1],b=sorted[i],mid=(a+b)/2,txt=fmt(b-a),size=Math.min(fs,(b-a)/(txt.length*.66));
+  if(axis==='h'){out+=line(a,at,b,at,fine,.013);if(size>=.085)out+=label(mid,at-.09,txt,size,'middle',ink)}
+  else{out+=line(at,a,at,b,fine,.013);if(size>=.085)out+='<g transform="translate('+(at-.09)+' '+mid+') rotate(-90)">'+label(0,0,txt,size,'middle',ink)+'</g>'}
+ }return out
+}
+function dimensionChains(m,f){
+ let x=[0,m.w,...f.rooms.flatMap(c=>[c.x,c.x+c.w])],y=[0,m.d,...f.rooms.flatMap(c=>[c.y,c.y+c.h])];
+ let ox=[0,m.w,...m.rings[0].map(p=>p[0])],oy=[0,m.d,...m.rings[0].map(p=>p[1])];
+ return chain(x,'h',-.48,0,.19)+chain(ox,'h',-1.02,0,.21)+chain([0,m.w],'h',-1.57,0,.24)+chain(x,'h',m.d+.48,m.d,.19)+chain([0,m.w],'h',m.d+1.02,m.d,.24)+chain(y,'v',-.48,0,.19)+chain(oy,'v',-1.02,0,.21)+chain([0,m.d],'v',-1.57,0,.24)+chain(y,'v',m.w+.48,m.w,.19)+chain([0,m.d],'v',m.w+1.02,m.w,.24);
+}
+function sectionMarkers(m){
+ const x=m.w/2,y=m.d/2,marker=(x,y,t)=>'<circle cx="'+x+'" cy="'+y+'" r=".18" fill="white" stroke="'+ink+'" stroke-width=".025"/>'+label(x,y+.06,t,.18);
+ return line(x,-.23,x,m.d+.23,fine,.015,'stroke-dasharray=".24 .12 .04 .12"')+line(-.23,y,m.w+.23,y,fine,.015,'stroke-dasharray=".24 .12 .04 .12"')+marker(x,-.23,'A')+marker(x,m.d+.23,'A')+marker(-.23,y,'B')+marker(m.w+.23,y,'B')
+}
+export function floorGraphic(m,f){
+ let body='<defs><pattern id="wetTile" width=".3" height=".3" patternUnits="userSpaceOnUse"><path d="M 0 0 H .3 V .3" fill="none" stroke="#a8b0b9" stroke-width=".012"/></pattern></defs><path d="'+path(m.rings)+'" fill="white" fill-rule="evenodd"/>';
+ for(const c of f.rooms){
+  let {x,y,w,h,name}=c,wet=/bath|wc|toilet|laundry|kitchen/i.test(name);
+  if(wet)body+=rect(x+.1,y+.1,Math.max(.01,w-.2),Math.max(.01,h-.2),'url(#wetTile)','none',0);
+  if(!c.circulation)body+='<g opacity=".85">'+furniture(c,name).replace(/#e4dcd0|#d5dce0/g,'#f1f3f5').replace(/#718096|#789/g,ink)+'</g>';
+  if(c.circulation){
+   body+='<g transform="translate('+(x+w/2)+' '+(y+h/2)+') rotate('+(h>w?-90:0)+')">'+label(0,0,'PASSAGE',.21)+label(0,.28,fmt(Math.min(w,h))+' GROSS',.16)+'</g>';continue
+  }
+  let title=name.toUpperCase(),fs=Math.min(.26,w/(Math.max(title.length,8)*.64),h*.12),ly=y+h*.66;
+  body+=label(x+w/2,ly,title,fs,'middle',ink)+label(x+w/2,ly+fs*1.32,(w*h).toFixed(2)+' m² GROSS',fs*.76,'middle',fine)+label(x+w/2,ly+fs*2.52,fmt(w)+' × '+fmt(h),fs*.72,'middle',fine);
+ }
+ body+=planWalls(m,f)+sectionMarkers(m);
  for(let i=0;i<f.rooms.length;i++){let c=f.rooms[i];if(c.circulation)continue;body+='<rect data-room-index="'+i+'" x="'+(c.x+.12)+'" y="'+(c.y+.12)+'" width="'+Math.max(.01,c.w-.24)+'" height="'+Math.max(.01,c.h-.24)+'" fill="transparent" style="cursor:pointer"/>'}
- body+=dim(0,-.65,m.w,-.65,mm(m.w))+dim(-.65,0,-.65,m.d,mm(m.d))+label(m.w/2,m.d+.55,'Gross footprint '+m.area.toFixed(2)+' m²',.24)+label(m.w/2,m.d+.9,'Openings indicative — verify access, egress and circulation',.20);
- return body}
+ return body+dimensionChains(m,f)+label(m.w/2,m.d+1.48,'GROSS FOOTPRINT '+m.area.toFixed(2)+' m² · DIMENSIONS IN mm',.21)+label(m.w/2,m.d+1.80,'PRELIMINARY — VERIFY ALL DIMENSIONS AND CIRCULATION',.17,'middle',fine);
+}
 export function activeFloorPreview(m,key){
- const f=m.floors.find(f=>f.key===key)||m.floors[0];let pad=Math.max(1.2,Math.max(m.w,m.d)*.035);return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+[-pad,-pad,m.w+2*pad,m.d+2*pad+.4].join(' ')+'" role="img" aria-label="Floor '+(f.i+1)+' concept plan"><rect x="'+(-pad)+'" y="'+(-pad)+'" width="'+(m.w+2*pad)+'" height="'+(m.d+2*pad+.4)+'" fill="#fff"/>'+floorGraphic(m,f)+'</svg>'
+ const f=m.floors.find(f=>f.key===key)||m.floors[0],pad=2.05;
+ return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+[-pad,-pad,m.w+2*pad,m.d+2*pad+.15].join(' ')+'" role="img" aria-label="Dimensioned floor '+(f.i+1)+' study"><rect x="'+(-pad)+'" y="'+(-pad)+'" width="'+(m.w+2*pad)+'" height="'+(m.d+2*pad+.15)+'" fill="white"/>'+floorGraphic(m,f)+'</svg>'
 }
 function siteGraphic(m){const pw=Math.max(1,+m.pw||30),pd=Math.max(1,+m.pd||40),s=Math.max(0,+m.side||0),f=Math.max(0,+m.front||0),x=Math.max(s,(pw-m.w)/2),y=Math.max(f,(pd-m.d+f-s)/2),fit=x+m.w<=pw-s+1e-8&&y+m.d<=pd-s+1e-8;
  return {w:Math.max(pw,x+m.w),h:Math.max(pd,y+m.d)+1.5,body:rect(0,0,pw,pd,'#f3f7ed','#557b55',.07)+rect(s,f,Math.max(0,pw-2*s),Math.max(0,pd-f-s),'none','#ba923f',.035)+'<g transform="translate('+x+' '+y+')"><path d="'+path(m.rings)+'" fill="#dbe8f2" fill-rule="evenodd" stroke="'+(fit?'#274d78':'#b42318')+'" stroke-width=".15"/></g>'+dim(0,-.5,pw,-.5,mm(pw))+dim(-.6,0,-.6,pd,mm(pd))+label(pw/2,pd+.55,fit?'Rectangular plot fit — verify registered survey':'WARNING: building exceeds entered setback envelope',.30)+label(pw/2,pd+1,'Front '+mm(f)+' mm / side & rear '+mm(s)+' mm; top of plan: '+(m.orientation||'north'),.25)}}
@@ -133,8 +177,25 @@ function coordinationPlan(m,f,kind){
  }
  let notes={structure:'Reference grids only — no member sizing, loads or foundations',electrical:'Indicative lighting points only — no circuits, loads or protection',plumbing:'Wet-room coordination points only — no pipe routes, diameters or gradients',mechanical:'Ventilation review points only — no equipment, duct sizes or airflow'};return body+label(m.w/2,m.d+.65,notes[kind],.22)
 }
-function sheet(m,number,title,body,w,h){let x=-1.8,y=-1.8,W=w+3.6,H=h+5.4;return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+[x,y,W,H].join(' ')+'" role="img" aria-label="'+esc(title)+'">'+rect(x,y,W,H,'#fff','#20354d',.035)+label(0,-1.15,'TW&D ENGINEERING CONSULT & SERVICES LTD',.33,'start')+label(0,-.72,title+' | '+number,.27,'start')+body+line(x+.15,h+1.2,x+W-.15,h+1.2)+label(0,h+1.7,m.project||'Untitled project',.29,'start')+label(0,h+2.15,'RC1730471 | R00 | Dimensions in mm | Scale: NTS on screen/print',.22,'start')+label(0,h+2.6,'PRELIMINARY — NOT FOR CONSTRUCTION OR STATUTORY APPROVAL',.22,'start','#b42318')+'</svg>'}
-export function sheets(m){let site=siteGraphic(m),out=[{id:'A-002',title:'Site fit plan',svg:sheet(m,'A-002','Site fit plan',site.body,site.w,site.h)}];for(let f of m.floors){let id='A-'+(101+f.i),title='Floor '+(f.i+1)+' — room zoning plan';out.push({id,title,svg:sheet(m,id,title,floorGraphic(m,f),m.w,m.d)})}
+
+function sheet(m,number,title,body,w,h){
+ // Fixed A3 landscape sheet coordinates in millimetres, with a separate drawing viewport.
+ // Fit-to-sheet rather than claiming an inaccurate architectural plotting scale.
+ const paperW=420,paperH=297,margin=10,boxY=245,viewportW=400,viewportH=230;
+ const clip=(v,n)=>String(v||'—').slice(0,n);
+ const tx=(x,y,t,size=3,anchor='start',weight='normal')=>'<text x="'+x+'" y="'+y+'" font-family="Arial,sans-serif" font-size="'+size+'" font-weight="'+weight+'" text-anchor="'+anchor+'" fill="#18293c">'+esc(t)+'</text>';
+ let meta=rect(10,boxY,400,42,'white','#18293c',.35);
+ for(let x of [142,278,346])meta+=line(x,boxY,x,287,'#18293c',.25);
+ meta+=line(142,259,410,259,'#18293c',.25)+line(142,273,410,273,'#18293c',.25);
+ meta+=tx(15,254,'TW&D',8,'start','bold')+tx(15,261,'ENGINEERING CONSULT & SERVICES LTD',3.6,'start','bold')+tx(15,267,'RC 1730471  |  Ibadan, Nigeria',3)+tx(15,273,'PRELIMINARY DESIGN STUDY',3.3,'start','bold')+tx(15,280,'NOT FOR CONSTRUCTION',3.3,'start','bold');
+ meta+=tx(146,249,'PROJECT',2.5)+tx(146,255,clip(m.project||'Untitled project',55),3.1,'start','bold')+tx(146,263,'CLIENT',2.5)+tx(146,269,clip(m.client,50),3)+tx(146,277,'SITE',2.5)+tx(146,283,clip(m.location,55),3);
+ meta+=tx(282,249,'DRAWING TITLE',2.5)+tx(282,255,clip(title,37),3.1,'start','bold')+tx(282,263,'SCALE',2.5)+tx(282,269,'NTS · dimensions in mm',3)+tx(282,277,'CHECKED / APPROVED',2.5)+tx(282,283,'Pending professional review',2.8);
+ meta+=tx(350,249,'DRAWING NO.',2.5)+tx(350,256,number,5,'start','bold')+tx(350,263,'REVISION / STATUS',2.5)+tx(350,269,'R00 / CONCEPT',3.2)+tx(350,277,'DATE',2.5)+tx(350,283,clip(m.date,20),3);
+ const pad=2.15,view=''+[-pad,-pad,w+2*pad,h+2*pad].join(' ');
+ return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 297" width="420mm" height="297mm" role="img" aria-label="'+esc(title)+'">'+rect(0,0,paperW,paperH,'white','none',0)+rect(margin,margin,400,277,'none','#18293c',.35)+tx(15,17,title.toUpperCase(),4,'start','bold')+'<svg x="10" y="19" width="'+viewportW+'" height="'+(viewportH-5)+'" viewBox="'+view+'" preserveAspectRatio="xMidYMid meet">'+body+'</svg>'+meta+'</svg>'
+}
+
+export function sheets(m){let site=siteGraphic(m),out=[{id:'A-002',title:'Site fit plan',svg:sheet(m,'A-002','Site fit plan',site.body,site.w,site.h)}];for(let f of m.floors){let id='A-'+(101+f.i),title='Floor '+(f.i+1)+' — architectural plan';out.push({id,title,svg:sheet(m,id,title,floorGraphic(m,f),m.w,m.d)})}
  let roof='<path d="'+path(m.rings)+'" fill="#dce4ed" fill-rule="evenodd" stroke="#26384a" stroke-width=".13"/>'+label(m.w/2,m.d+.5,'Coordinated study: flat roof outline — selected decorative roof not coordinated',.22);
  out.push({id:'A-201',title:'Roof footprint',svg:sheet(m,'A-201','Roof footprint',roof,m.w,m.d)});
  for(const [i,v,w] of [[1,'Front',m.w],[2,'Rear',m.w],[3,'Left',m.d],[4,'Right',m.d]]){let id='A-30'+i;out.push({id,title:v+' coordinated elevation',svg:sheet(m,id,v+' coordinated elevation',elevation(m,w,v),w,m.n*m.h+.5)})}
@@ -168,6 +229,6 @@ export function mountDrawingPackage(root,read){let panel=document.createElement(
  panel.querySelector('[data-svg]').onclick=()=>{let s=all.find(v=>v.id===select.value);if(s)download(s.svg,'twd-'+s.id+'-preliminary.svg','image/svg+xml')};
  panel.querySelector('[data-dxf]').onclick=()=>{let f=current.floors.find(f=>'A-'+(101+f.i)===select.value);if(f)download(dxf(current,f),'twd-'+select.value+'-coordination-mm.dxf','application/dxf')};
  panel.querySelector('[data-quantities]').onclick=()=>{if(!current)return;const rows=quantityRows(current),csv=['Floor,Gross footprint m2,Wall centreline m,Opening area m2,Door count,Window count',...rows.map(r=>[r.floor,r.grossArea.toFixed(2),r.wallCentreline.toFixed(2),r.openingArea.toFixed(2),r.doorCount,r.windowCount].join(',')),'Preliminary measured geometry only; no structural or procurement quantities'].join('\n');download(csv,'twd-preliminary-geometry.csv','text/csv')};
- panel.querySelector('[data-print]').onclick=()=>{refresh();if(!all.length)return;let win=window.open('','_blank');if(!win){status.textContent='Allow pop-ups to print the drawing package.';return}win.opener=null;let doc=win.document;doc.title='TW&D Preliminary Drawing Package';let style=doc.createElement('style');style.textContent='@page{size:A3 landscape;margin:10mm}body{margin:0}section{break-after:page;display:flex;justify-content:center;align-items:center;height:270mm}section:last-child{break-after:auto}svg{width:100%;height:100%}@media screen{section{height:90vh;border-bottom:1px solid #999}}';doc.head.append(style);for(let s of all){let section=doc.createElement('section');section.innerHTML=s.svg;doc.body.append(section)}let b=doc.createElement('button');b.textContent='Print / Save as PDF';b.style.cssText='position:fixed;top:8px;right:8px';b.onclick=()=>{b.style.display='none';win.print();b.style.display=''};doc.body.prepend(b);win.focus()};
+ panel.querySelector('[data-print]').onclick=()=>{refresh();if(!all.length)return;let win=window.open('','_blank');if(!win){status.textContent='Allow pop-ups to print the drawing package.';return}win.opener=null;let doc=win.document;doc.title='TW&D Preliminary Drawing Package';let style=doc.createElement('style');style.textContent='@page{size:A3 landscape;margin:10mm}body{margin:0}section{break-after:page;display:flex;justify-content:center;align-items:center;height:277mm}section:last-child{break-after:auto}svg{width:100%;height:100%}@media screen{section{height:90vh;border-bottom:1px solid #999}}';doc.head.append(style);for(let s of all){let section=doc.createElement('section');section.innerHTML=s.svg;doc.body.append(section)}let b=doc.createElement('button');b.textContent='Print / Save as PDF';b.style.cssText='position:fixed;top:8px;right:8px';b.onclick=()=>{b.style.display='none';win.print();b.style.display=''};doc.body.prepend(b);win.focus()};
  let timer;document.getElementById('designForm')?.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(refresh,200)});document.getElementById('designForm')?.addEventListener('change',()=>{clearTimeout(timer);timer=setTimeout(refresh,200)});refresh();return refresh
 }
