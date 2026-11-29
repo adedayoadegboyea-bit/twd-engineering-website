@@ -36,7 +36,7 @@ export function simplifyStudio(){
  planPanel.append(plan);modelPanel.append(model);if(mode)modelPanel.append(mode);if(drawingPanel){drawingPanel.classList.add('studio-sheet-panel');sheetsPanel.append(drawingPanel)}
  const planHeading=plan.querySelector('.plan-head h3');if(planHeading)planHeading.textContent='Floor plan';
  const planSub=plan.querySelector('.plan-head span');if(planSub)planSub.textContent='Concept · dimensions in mm';
- const planTools=document.createElement('div');planTools.className='studio-plan-tools';plan.prepend(planTools);const floorField=field('floorPlanLevel');if(floorField){floorField.classList.add('studio-floor-picker');planTools.prepend(floorField)}
+ const planTools=document.createElement('div');planTools.className='studio-plan-tools';plan.prepend(planTools);const floorField=field('floorPlanLevel');if(floorField){floorField.classList.add('studio-floor-picker');floorField.querySelector('select')?.setAttribute('form','designForm');planTools.prepend(floorField);floorField.querySelector('select')?.addEventListener('change',()=>form.dispatchEvent(new Event('change',{bubbles:true})))}
  for(let id of ['downloadSvg','downloadPng'])if($(id))planTools.append($(id));
  if($('downloadSvg'))$('downloadSvg').textContent='SVG';if($('downloadPng'))$('downloadPng').textContent='PNG';
  const zoom=document.createElement('button');zoom.type='button';zoom.className='secondary';zoom.textContent='Enlarge plan';zoom.addEventListener('click',()=>{let on=plan.classList.toggle('studio-plan-zoom');zoom.textContent=on?'Fit plan':'Enlarge plan'});planTools.append(zoom);
