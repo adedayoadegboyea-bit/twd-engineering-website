@@ -3,6 +3,7 @@ import * as THREE from 'https://esm.sh/three@0.180.0';
 import { OrbitControls } from 'https://esm.sh/three@0.180.0/examples/jsm/controls/OrbitControls.js';
 import { GLTFExporter } from 'https://esm.sh/three@0.180.0/examples/jsm/exporters/GLTFExporter.js';
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './supabase-config.js';
+import { mountDrawingPackage } from './architectural-sheets.js';
 
 const supabase=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const $=id=>document.getElementById(id);
@@ -927,6 +928,14 @@ try{
  drawPlan(initialWidth,initialDepth,initialFloors,getVisualSettings());
 }catch(initialPlanError){console.error('TW&D initial plan render failed:',initialPlanError);}
 setup3D();
+try {
+ const readArchitecturalInputs=()=>{
+  const key=$('floorPlanLevel').value;
+  return {w:+$('width').value,d:+$('depth').value,n:+$('storeys').value,h:+$('floorHeight').value,shape:$('buildingShape').value,pw:+$('plotWidth').value,pd:+$('plotDepth').value,side:+$('sideSetback').value,front:+$('frontSetback').value,orientation:$('plotOrientation').value,roof:$('roofType').selectedOptions[0]?.textContent,project:$('projectName').value,names:{...floorRoomNames,[key]:$('roomNames').value},layouts:{...floorLayouts,[key]:{room_count:+$('roomCount').value,split_x:+$('primarySplitX').value/100,split_y:+$('primarySplitY').value/100,partition_direction:$('partitionDirection').value}}};
+ };
+ const updateArchitecturalSheets=mountDrawingPackage(document.querySelector('.ds-grid'),readArchitecturalInputs);
+ $('refreshPreview').addEventListener('click',updateArchitecturalSheets);
+} catch(error){console.error('TW&D architectural sheet panel failed:',error);}
 $('invoiceList').addEventListener('click',startInvoicePayment);
 $('adminRateForm').addEventListener('submit',saveAdminRate);
 $('adminCatalogList').addEventListener('click',adminActions);
