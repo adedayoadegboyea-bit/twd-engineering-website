@@ -5,6 +5,9 @@ on:
     paths:
       - architectural-sheets.js
       - design-studio.js
+      - design-studio-compact.js
+      - design-studio.css
+      - design-studio.html
       - tests/architectural-*.test.mjs
       - .github/workflows/architectural-checks.yml
   workflow_dispatch:
@@ -24,3 +27,4 @@ jobs:
       - run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.51.1
       - run: npx playwright install --with-deps chromium
       - run: node tests/architectural-browser.test.mjs
+      - run: node tests/architectural-compact.test.mjs
