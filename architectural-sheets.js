@@ -45,17 +45,20 @@ function wallsForFloor(m,f){
  }
  return [...segments.values()]
 }
-function planWalls(m,f){
+export function coordinatedWalls(m,f){
  const segments=wallsForFloor(m,f),used=new Set(),parent=new Map(f.rooms.map(c=>[c,c])),find=c=>{while(parent.get(c)!==c)c=parent.get(c);return c};
  // One indicative opening per selected spanning-tree edge; avoid pretending this resolves circulation.
  for(let s of segments.filter(s=>s.rooms.length===2&&s.b-s.a>=1.35).sort((a,b)=>(b.b-b.a)-(a.b-a.a))){let [a,b]=s.rooms,pa=find(a),pb=find(b);if(pa!==pb){parent.set(pa,pb);s.open='door'}}
  let entrance=segments.filter(s=>s.rooms.length===1&&s.b-s.a>=1.6&&s.axis==='h'&&Math.abs(s.k-m.d)<1e-7).sort((a,b)=>(b.b-b.a)-(a.b-a.a))[0]||segments.find(s=>s.rooms.length===1&&s.b-s.a>=1.6);
- if(entrance)entrance.open='door';
+ if(entrance&&f.i===0)entrance.open='door';
  for(let s of segments.filter(s=>s.rooms.length===1&&!s.open&&s.b-s.a>=1.7).sort((a,b)=>(b.b-b.a)-(a.b-a.a))){let c=s.rooms[0];if(!used.has(c)){s.open='window';used.add(c)}}
+ return segments.map(s=>{let length=s.open==='door'?.9:s.open==='window'?Math.min(1.5,(s.b-s.a)*.6):0,mid=(s.a+s.b)/2;return {...s,thickness:s.rooms.length===1?.20:.12,p:mid-length/2,q:mid+length/2,sill:s.open==='window'?.9:0,head:s.open==='window'?Math.min(2.1,m.h-.25):s.open==='door'?Math.min(2.1,m.h-.25):0}});
+}
+function planWalls(m,f){
  let body='';
- for(let s of segments){let {axis,k,a,b,rooms,open}=s,th=rooms.length===1?.20:.12,point=t=>axis==='h'?[t,k]:[k,t],wall=(p,q)=>line(...point(p),...point(q),'#24364b',th);
+ for(let s of coordinatedWalls(m,f)){let {axis,k,a,b,rooms,open,p,q}=s,th=s.thickness,point=t=>axis==='h'?[t,k]:[k,t],wall=(p,q)=>line(...point(p),...point(q),'#24364b',th);
   if(!open){body+=wall(a,b);continue}
-  let length=open==='door'?.9:Math.min(1.5,(b-a)*.6),mid=(a+b)/2,p=mid-length/2,q=mid+length/2;body+=wall(a,p)+wall(q,b);
+  let length=q-p;body+=wall(a,p)+wall(q,b);
   if(open==='window'){let [x,y]=point(p),[X,Y]=point(q);body+=line(x,y,X,Y,'#4d91b4',.07)+line(x+(axis==='v'?.07:0),y+(axis==='h'?.07:0),X+(axis==='v'?.07:0),Y+(axis==='h'?.07:0),'#4d91b4',.025)}
   else{let c=rooms[0],sign=axis==='h'?(c.y+c.h/2>k?1:-1):(c.x+c.w/2>k?1:-1),[x,y]=point(p),[X,Y]=point(q),lx=x+(axis==='v'?sign*length:0),ly=y+(axis==='h'?sign*length:0);body+=line(x,y,lx,ly,'#987043',.035)+'<path d="M '+X+' '+Y+' A '+length+' '+length+' 0 0 '+(axis==='h'?(sign>0?1:0):(sign>0?0:1))+' '+lx+' '+ly+'" stroke="#987043" stroke-width=".025" fill="none"/>'}
  }
@@ -67,17 +70,56 @@ function floorGraphic(m,f){let body='<path d="'+path(m.rings)+'" fill="#f6f4ee" 
  return body}
 function siteGraphic(m){const pw=Math.max(1,+m.pw||30),pd=Math.max(1,+m.pd||40),s=Math.max(0,+m.side||0),f=Math.max(0,+m.front||0),x=Math.max(s,(pw-m.w)/2),y=Math.max(f,(pd-m.d+f-s)/2),fit=x+m.w<=pw-s+1e-8&&y+m.d<=pd-s+1e-8;
  return {w:Math.max(pw,x+m.w),h:Math.max(pd,y+m.d)+1.5,body:rect(0,0,pw,pd,'#f3f7ed','#557b55',.07)+rect(s,f,Math.max(0,pw-2*s),Math.max(0,pd-f-s),'none','#ba923f',.035)+'<g transform="translate('+x+' '+y+')"><path d="'+path(m.rings)+'" fill="#dbe8f2" fill-rule="evenodd" stroke="'+(fit?'#274d78':'#b42318')+'" stroke-width=".15"/></g>'+dim(0,-.5,pw,-.5,mm(pw))+dim(-.6,0,-.6,pd,mm(pd))+label(pw/2,pd+.55,fit?'Rectangular plot fit — verify registered survey':'WARNING: building exceeds entered setback envelope',.30)+label(pw/2,pd+1,'Front '+mm(f)+' mm / side & rear '+mm(s)+' mm; top of plan: '+(m.orientation||'north'),.25)}}
-function elevation(m,width,view){let H=m.n*m.h,body=rect(0,0,width,H,'#f6f4ee','#26384a',.07);for(let i=1;i<m.n;i++)body+=line(0,i*m.h,width,i*m.h);for(let i=0;i<m.n;i++){let bays=Math.max(2,Math.floor(width/3));for(let j=0;j<bays;j++){let bay=width/bays;body+=rect(j*bay+bay*.22,i*m.h+m.h*.25,bay*.56,m.h*.45,'#d7e9f2','#4d6d84',.045)}}body+=dim(0,H+.55,width,H+.55,mm(width))+dim(-.6,0,-.6,H,mm(H))+label(width/2,-.4,view+' — schematic façade envelope',.26);return body}
-function section(m){let H=m.n*m.h,body=rect(0,0,m.d,H,'none','#26384a',.15);for(let i=0;i<=m.n;i++){body+=line(0,i*m.h,m.d,i*m.h,'#26384a',.16)+label(m.d+.22,i*m.h+.08,'+ '+mm(H-i*m.h),.23,'start')}body+=dim(0,H+.55,m.d,H+.55,mm(m.d))+dim(-.6,0,-.6,H,mm(H));return body}
+// Orthographic projection of the same wall/opening model used by the coordinated 3D view.
+// The closest exterior wall at each interval occludes deeper walls.
+export function projectedWalls(m,f,view){
+ const axis=/Front|Rear/.test(view)?'h':'v',nearMax=/Front|Right/.test(view),flip=/Rear|Right/.test(view),span=axis==='h'?m.w:m.d;
+ const sides=coordinatedWalls(m,f).filter(s=>s.axis===axis&&s.rooms.length===1);
+ let xs=[...new Set(sides.flatMap(s=>[s.a,s.b,s.p,s.q]))].sort((a,b)=>a-b),out=[];
+ for(let i=1;i<xs.length;i++){let a=xs[i-1],b=xs[i],mid=(a+b)/2;let s=sides.filter(s=>mid>s.a-1e-8&&mid<s.b+1e-8).sort((a,b)=>nearMax?b.k-a.k:a.k-b.k)[0];if(!s)continue;
+  out.push({a:flip?span-b:a,b:flip?span-a:b,k:s.k,open:mid>s.p&&mid<s.q?s.open:null,sill:s.sill,head:s.head});
+ }return out
+}
+function elevation(m,width,view){let H=m.n*m.h,body='';
+ for(let f of m.floors){let y=H-(f.i+1)*m.h;
+ for(let s of projectedWalls(m,f,view)){let w=s.b-s.a;body+=rect(s.a,y,w,m.h,'#f6f4ee','#334155',.025);if(s.open)body+=rect(s.a,y+m.h-s.head,w,s.head-s.sill,s.open==='window'?'#b9dce8':'#b69c83','#4d6d84',.035)}
+ body+=line(0,y,width,y,'#334155',.055);
+ }body+=rect(0,-.18,width,.18,'#d2dbe4','#334155',.04)+dim(0,H+.55,width,H+.55,mm(width))+dim(-.6,0,-.6,H,mm(H))+label(width/2,-.45,view+' — coordinated flat-roof study',.24);return body}
+function section(m,axis='v'){let H=m.n*m.h,span=axis==='v'?m.d:m.w,cut=axis==='v'?m.w/2:m.d/2,body='';
+ for(let f of m.floors){let y=H-(f.i+1)*m.h;
+ for(let c of f.rooms){let a=axis==='v'?c.x:c.y,b=a+(axis==='v'?c.w:c.h);if(cut<a||cut>=b)continue;let start=axis==='v'?c.y:c.x,len=axis==='v'?c.h:c.w;body+=rect(start,y,len,.15,'#d6dce2','#334155',.03)+rect(start,y,.12,m.h,'#d6dce2','#334155',.025)+rect(start+len-.12,y,.12,m.h,'#d6dce2','#334155',.025)+label(start+len/2,y+m.h*.55,c.name,Math.min(.22,len/(Math.max(8,c.name.length)*.65)))}
+ body+=label(span+.2,y+.1,'+ '+mm(H-y),.22,'start');
+ }body+=dim(0,H+.55,span,H+.55,mm(span))+dim(-.6,0,-.6,H,mm(H))+label(span/2,H+.95,'Cut at '+mm(cut)+' mm — slab and wall envelope only',.22);return body}
+function schedule(m){let rows=[];for(let f of m.floors)for(let s of coordinatedWalls(m,f).filter(s=>s.open)){rows.push([String(f.i+1),s.open==='door'?'D':'W',mm(s.q-s.p)+' × '+mm(s.head-s.sill),mm(s.sill),s.rooms.map(r=>r.name).join(' / ')])}
+ let w=16,h=Math.max(5,1.3+rows.length*.45),body=rect(0,0,w,h,'#fff','#334155',.035);
+ ['Floor','Type','Width × height','Sill','Adjacent rooms'].forEach((t,i)=>body+=label([.3,2.2,4,8,10][i],.35,t,.24,'start'));
+ rows.forEach((r,j)=>{let y=.8+j*.45;body+=line(0,y-.3,w,y-.3,'#aab6c2',.02);r.forEach((t,i)=>body+=label([.3,2.2,4,8,10][i],y,String(t).slice(0,42),.21,'start'))});
+ return {w,h,body}
+}
+function coordinationPlan(m,f,kind){
+ let body='<path d="'+path(m.rings)+'" fill="#f7f9fb" fill-rule="evenodd" stroke="#334155" stroke-width=".12"/>';
+ body+=planWalls(m,f);
+ if(kind==='structure'){
+  let xs=[...new Set(f.rooms.flatMap(c=>[c.x,c.x+c.w]))].sort((a,b)=>a-b),ys=[...new Set(f.rooms.flatMap(c=>[c.y,c.y+c.h]))].sort((a,b)=>a-b);
+  xs.forEach((x,i)=>{body+=line(x,-.35,x,m.d+.35,'#7e8a9a',.025,'stroke-dasharray=".2 .12"')+label(x,-.5,'X'+(i+1),.2)});ys.forEach((y,i)=>{body+=line(-.35,y,m.w+.35,y,'#7e8a9a',.025,'stroke-dasharray=".2 .12"')+label(-.6,y,'Y'+(i+1),.2)});
+ }else for(let c of f.rooms){let x=c.x+c.w/2,y=c.y+c.h/2;let wet=/wc|bath|toilet|kitchen|laundry/i.test(c.name);if(kind==='plumbing'&&!wet)continue;
+  body+='<circle cx="'+x+'" cy="'+y+'" r=".14" fill="none" stroke="#11617a" stroke-width=".045"/>'+label(x,y-.25,kind==='electrical'?'L?':kind==='plumbing'?'W?':'V?',.20)+label(x,y+.35,c.name,Math.min(.22,c.w/(Math.max(8,c.name.length)*.6)));
+ }
+ let notes={structure:'Reference grids only — no member sizing, loads or foundations',electrical:'Indicative lighting points only — no circuits, loads or protection',plumbing:'Wet-room coordination points only — no pipe routes, diameters or gradients',mechanical:'Ventilation review points only — no equipment, duct sizes or airflow'};return body+label(m.w/2,m.d+.65,notes[kind],.22)
+}
 function sheet(m,number,title,body,w,h){let x=-1.8,y=-1.8,W=w+3.6,H=h+5.4;return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+[x,y,W,H].join(' ')+'" role="img" aria-label="'+esc(title)+'">'+rect(x,y,W,H,'#fff','#20354d',.035)+label(0,-1.15,'TW&D ENGINEERING CONSULT & SERVICES LTD',.33,'start')+label(0,-.72,title+' | '+number,.27,'start')+body+line(x+.15,h+1.2,x+W-.15,h+1.2)+label(0,h+1.7,m.project||'Untitled project',.29,'start')+label(0,h+2.15,'RC1730471 | R00 | Dimensions in mm | Scale: NTS on screen/print',.22,'start')+label(0,h+2.6,'PRELIMINARY — NOT FOR CONSTRUCTION OR STATUTORY APPROVAL',.22,'start','#b42318')+'</svg>'}
 export function sheets(m){let site=siteGraphic(m),out=[{id:'A-002',title:'Site fit plan',svg:sheet(m,'A-002','Site fit plan',site.body,site.w,site.h)}];for(let f of m.floors){let id='A-'+(101+f.i),title='Floor '+(f.i+1)+' — room zoning plan';out.push({id,title,svg:sheet(m,id,title,floorGraphic(m,f),m.w,m.d)})}
- let roof='<path d="'+path(m.rings)+'" fill="#dce4ed" fill-rule="evenodd" stroke="#26384a" stroke-width=".13"/>'+label(m.w/2,m.d+.5,'Roof footprint only: '+(m.roof||'unspecified')+' — slopes and drainage not designed',.22);
+ let roof='<path d="'+path(m.rings)+'" fill="#dce4ed" fill-rule="evenodd" stroke="#26384a" stroke-width=".13"/>'+label(m.w/2,m.d+.5,'Coordinated study: flat roof outline — selected decorative roof not coordinated',.22);
  out.push({id:'A-201',title:'Roof footprint',svg:sheet(m,'A-201','Roof footprint',roof,m.w,m.d)});
- for(const [i,v,w] of [[1,'Front',m.w],[2,'Rear',m.w],[3,'Left',m.d],[4,'Right',m.d]]){let id='A-30'+i;out.push({id,title:v+' schematic elevation',svg:sheet(m,id,v+' schematic elevation',elevation(m,w,v),w,m.n*m.h+.5)})}
- out.push({id:'A-401',title:'Schematic vertical section',svg:sheet(m,'A-401','Schematic vertical section',section(m),m.d+2,m.n*m.h+.5)});return out}
+ for(const [i,v,w] of [[1,'Front',m.w],[2,'Rear',m.w],[3,'Left',m.d],[4,'Right',m.d]]){let id='A-30'+i;out.push({id,title:v+' coordinated elevation',svg:sheet(m,id,v+' coordinated elevation',elevation(m,w,v),w,m.n*m.h+.5)})}
+ out.push({id:'A-401',title:'Longitudinal coordination section',svg:sheet(m,'A-401','Longitudinal coordination section',section(m),m.d+2,m.n*m.h+1)});
+ out.push({id:'A-402',title:'Transverse coordination section',svg:sheet(m,'A-402','Transverse coordination section',section(m,'h'),m.w+2,m.n*m.h+1)});
+ let sch=schedule(m);out.push({id:'A-501',title:'Door and window schedule',svg:sheet(m,'A-501','Indicative door and window schedule',sch.body,sch.w,sch.h)});
+ for(let f of m.floors)for(let [prefix,kind,title] of [['S','structure','Structural reference grid'],['E','electrical','Lighting coordination points'],['P','plumbing','Wet-room coordination'],['M','mechanical','Ventilation coordination']]){let id=prefix+'-'+(101+f.i);out.push({id,title:title+' · floor '+(f.i+1),svg:sheet(m,id,title+' · floor '+(f.i+1),coordinationPlan(m,f,kind),m.w,m.d+1)})}
+ return out}
 export function dxf(m,f){let a=['0','SECTION','2','HEADER','9','$INSUNITS','70','4','0','ENDSEC','0','SECTION','2','ENTITIES'];function l(x,y,X,Y,layer){a.push('0','LINE','8',layer,'10',String(mm(x)),'20',String(-mm(y)),'30','0','11',String(mm(X)),'21',String(-mm(Y)),'31','0')}for(let r of m.rings)r.forEach((p,i)=>l(...p,...r[(i+1)%r.length],'FOOTPRINT'));for(let c of f.rooms){let {x,y,w,h}=c;l(x,y,x+w,y,'ZONES');l(x+w,y,x+w,y+h,'ZONES');l(x+w,y+h,x,y+h,'ZONES');l(x,y+h,x,y,'ZONES')}a.push('0','ENDSEC','0','EOF');return a.join('\n')+'\n'}
 function download(data,name,type){let url=URL.createObjectURL(new Blob([data],{type}));let a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
-export function mountDrawingPackage(root,read){let panel=document.createElement('section');panel.className='panel';panel.style.marginTop='16px';panel.innerHTML='<h2>Automatic architectural drawing sheets</h2><p>Vector concept plans, plot fit, roof outline, schematic elevations and section. Not approved working drawings. Door positions, circulation, stairs, clearances, services and construction details require design review.</p><div class="viewer-actions"><label>Drawing sheet <select data-sheet></select></label><button type="button" class="secondary" data-refresh>Refresh drawings</button><button type="button" class="secondary" data-svg>Download SVG</button><button type="button" class="secondary" data-dxf>Download selected floor DXF</button><button type="button" class="secondary" data-print>Print / save package as PDF</button></div><p role="status" data-status></p><div data-preview style="background:#fff;border:1px solid #ccd6e1;overflow:auto"></div>';root.insertAdjacentElement('afterend',panel);
+export function mountDrawingPackage(root,read){let panel=document.createElement('section');panel.className='panel';panel.style.marginTop='16px';panel.innerHTML='<h2>Automatic architectural drawing sheets</h2><p>Vector coordination plans, opening schedules, flat-roof elevations, sections and services review sheets. Not approved working drawings. Door positions, circulation, stairs, clearances, services and construction details require design review.</p><div class="viewer-actions"><label>Drawing sheet <select data-sheet></select></label><button type="button" class="secondary" data-refresh>Refresh drawings</button><button type="button" class="secondary" data-svg>Download SVG</button><button type="button" class="secondary" data-dxf>Download selected floor DXF</button><button type="button" class="secondary" data-print>Print / save package as PDF</button></div><p role="status" data-status></p><div data-preview style="background:#fff;border:1px solid #ccd6e1;overflow:auto"></div>';root.insertAdjacentElement('afterend',panel);
  let select=panel.querySelector('[data-sheet]'),preview=panel.querySelector('[data-preview]'),status=panel.querySelector('[data-status]'),current,all=[];
  function show(){let s=all.find(v=>v.id===select.value)||all[0];if(!s)return;preview.innerHTML=s.svg;preview.firstElementChild.style.cssText='width:100%;min-width:520px;max-height:720px;display:block';panel.querySelector('[data-dxf]').disabled=!current.floors.some(f=>'A-'+(101+f.i)===s.id)}
  function refresh(){try{let prev=select.value;current=model(read());all=sheets(current);select.replaceChildren(...all.map(s=>new Option(s.id+' · '+s.title,s.id)));if(all.some(s=>s.id===prev))select.value=prev;show();status.textContent=all.length+' preliminary sheets · gross footprint '+current.area.toFixed(2)+' m². Verify geometry before use.'}catch(e){status.textContent='Drawing generation failed: '+e.message}}
