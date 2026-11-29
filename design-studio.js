@@ -523,7 +523,7 @@ function drawBuildingUnsafe(){
 }
 function readArchitecturalInputs(){
   const key=$('floorPlanLevel').value;
-  return {w:+$('width').value,d:+$('depth').value,n:+$('storeys').value,h:+$('floorHeight').value,shape:$('buildingShape').value,pw:+$('plotWidth').value,pd:+$('plotDepth').value,side:+$('sideSetback').value,front:+$('frontSetback').value,orientation:$('plotOrientation').value,roof:$('roofType').selectedOptions[0]?.textContent,project:$('projectName').value,names:{...floorRoomNames,[key]:$('roomNames').value},layouts:{...floorLayouts,[key]:{room_count:+$('roomCount').value,split_x:+$('primarySplitX').value/100,split_y:+$('primarySplitY').value/100,partition_direction:$('partitionDirection').value}}};
+  return {w:+$('width').value,d:+$('depth').value,n:+$('storeys').value,h:+$('floorHeight').value,shape:$('buildingShape').value,type:$('projectType').value,pw:+$('plotWidth').value,pd:+$('plotDepth').value,side:+$('sideSetback').value,front:+$('frontSetback').value,orientation:$('plotOrientation').value,roof:$('roofType').selectedOptions[0]?.textContent,project:$('projectName').value,names:{...floorRoomNames,[key]:$('roomNames').value},layouts:{...floorLayouts,[key]:{room_count:+$('roomCount').value,split_x:+$('primarySplitX').value/100,split_y:+$('primarySplitY').value/100,partition_direction:$('partitionDirection').value}}};
 }
 
 
@@ -540,7 +540,7 @@ function drawCoordinatedBuilding(){
   for(let c of f.rooms){
    let cfg=v.room_interiors?.[f.key]?.[String(f.rooms.indexOf(c))]||{},color=cfg.tile_color||v.interior.tile_color;
    const floor=box(buildingGroup,Math.max(.01,c.w-.2),.025,Math.max(.01,c.h-.2),c.x+c.w/2-m.w/2,base+.1625,c.y+c.h/2-m.d/2,mat(color,.65));
-   if(f.rooms.indexOf(c)<roomListForActiveFloor().length)floor.userData={twdRoomSurface:true,floorKey:f.key,roomIndex:f.rooms.indexOf(c)};
+   if(!c.circulation&&f.rooms.indexOf(c)<String(m.names?.[f.key]||'').split(',').filter(x=>x.trim()).length)floor.userData={twdRoomSurface:true,floorKey:f.key,roomIndex:f.rooms.indexOf(c)};
    if(v.interior.show_furniture&&/bedroom|living|lounge|office|class|dining/i.test(c.name)&&c.w>=2&&c.h>=2){
     const bed=/bedroom/i.test(c.name),fw=Math.min(c.w-.5,1.6),fd=Math.min(c.h-.5,bed?2:.8),height=bed?.45:.75;
     box(buildingGroup,fw,height,fd,c.x+.25+fw/2-m.w/2,base+.15+height/2,c.y+.25+fd/2-m.d/2,mat(bed?'#d9d0c0':'#aab7bd',.75));
@@ -876,7 +876,14 @@ $('buildingPreset').addEventListener('change',()=>{
  const x=presets[p];if(!x)return;
  $('projectType').value=x.type;$('buildingShape').value=x.shape;$('storeys').value=x.floors;$('roofType').value=x.roof;$('roomCount').value=x.rooms;
  if(x.type==='school'){floorRoomNames.ground='Reception, Administration, Classrooms, Library, Staff room, Staircase';floorRoomNames.first='Classrooms, Science lab, Computer room, Staff offices, Library, Staircase';floorRoomNames.second='Lecture rooms, Offices, Library, Meeting room, Store, Staircase';}else{floorRoomNames.ground='Living room, Dining, Kitchen, Guest bedroom, Guest WC, Staircase';floorRoomNames.first='Master bedroom, Walk-in closet, Master bathroom, Bedroom 2, Bedroom 3, Family lounge';floorRoomNames.second='Bedroom 4, Bedroom 5, Family lounge, Study, Bathroom, Terrace';}
- $('floorPlanLevel').value='ground';loadActiveFloorLayout();loadActiveRoomInterior();$('customRoofWrap').hidden=true;drawBuilding();
+ if(x.type==='commercial'){
+  const programs={office:['Reception, Meeting room, Open office, Private office, WC, Staircase','Open office, Meeting room, Private office, Break room, WC, Staircase'],hotel:['Reception, Lounge, Restaurant, Kitchen, WC, Staircase','Guest room 1, Guest room 2, Guest room 3, Guest room 4, Linen store, Staircase'],clinic:['Reception, Waiting room, Consultation, Treatment, WC, Staircase','Consultation 1, Consultation 2, Records, Staff room, WC, Staircase'],commercial:['Reception, Retail space, Office, Store, WC, Staircase','Office 1, Office 2, Meeting room, Store, WC, Staircase']};
+  const rooms=programs[p]||programs.commercial;floorRoomNames.ground=rooms[0];floorRoomNames.first=rooms[1];floorRoomNames.second=rooms[1];floorRoomNames.third=rooms[1];
+ }
+ if(x.type==='school'){floorRoomNames.ground='Reception, Classroom 1, Classroom 2, Staff room, WC, Staircase';floorRoomNames.first='Classroom 3, Classroom 4, Science lab, Staff room, WC, Staircase';floorRoomNames.second='Classroom 5, Classroom 6, Library, Staff room, WC, Staircase';floorRoomNames.third=floorRoomNames.second}
+ if(x.type==='residential'){floorRoomNames.first='Master bedroom, Bathroom, Bedroom 2, Bedroom 3, Family lounge, Staircase';floorRoomNames.second='Bedroom 4, Bedroom 5, Family lounge, Study, Bathroom, Staircase';floorRoomNames.third='Lounge, Bedroom, Bathroom, Study, Store, Staircase'}
+ for(const key of ['ground','first','second','third'])floorLayouts[key]={room_count:+x.rooms,split_x:.5,split_y:.52,partition_direction:'mixed'};
+ $('floorPlanLevel').value='ground';updateFloorPlanLevels();loadActiveFloorLayout();loadActiveRoomInterior();$('customRoofWrap').hidden=true;drawBuilding();
 });
 const aestheticPalettes={
  modern:{wall:'#e7e4dc',roof:'#233b57',glass:'#79b6d4',trim:'#ffffff',line:'#42617d',fill:'#f7fafc'},
