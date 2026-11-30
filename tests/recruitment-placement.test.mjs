@@ -38,3 +38,26 @@ test('approved reference and correct private code return a server-generated PDF'
  context.Utilities.base64Encode=b=>Buffer.from(b).toString('base64');
  const r=context.downloadPlacementLetter(id,code);assert.equal(r.fileName,'TWD-PL-TEST.pdf');assert.equal(r.mimeType,'application/pdf');
 });
+
+test('public letter endpoint only accepts the intended action and checks approval',()=>{
+ const fakeContent={MimeType:{JSON:'application/json'},createTextOutput:text=>({text,setMimeType(){return this}})};
+ context.ContentService=fakeContent;
+ const old=context.downloadPlacementLetter;
+ let calls=0;context.downloadPlacementLetter=(id,code)=>{calls++;assert.equal(id,'TWD-TEST-123456');assert.equal(code,'a'.repeat(64));return {ok:true,mimeType:'application/pdf',base64:'mock'}};
+ try{
+  assert.equal(context.placementLetterPost_({postData:{contents:'{}'}}),null);
+  assert.equal(context.placementLetterPost_({postData:{contents:'{"action":"unknown"}'}}),null);
+  const result=context.doPost({postData:{contents:JSON.stringify({action:'download_placement_letter',applicationId:'TWD-TEST-123456',code:'a'.repeat(64)})}});
+  assert.equal(JSON.parse(result.text).ok,true);
+  assert.equal(calls,1);
+ }finally{context.downloadPlacementLetter=old;}
+});
+test('dedicated website download page posts secrets rather than redirecting to application',async()=>{
+ const html=await readFile(new URL('../placement-letter.html',import.meta.url),'utf8');
+ assert(html.includes("action:'download_placement_letter'"));
+ assert(html.includes("method:'POST'"));
+ assert(html.includes('URL.createObjectURL'));
+ assert(!html.includes('page=placement'));
+ const careers=await readFile(new URL('../careers.html',import.meta.url),'utf8');
+ assert(careers.includes('href="placement-letter.html">Download approved placement letter'));
+});

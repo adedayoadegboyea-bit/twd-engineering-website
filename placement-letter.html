@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Download Placement Letter | TW&amp;D Engineering</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:#182d46;font:15px/1.6 system-ui,sans-serif}header{background:#08294f;color:white;border-bottom:4px solid #c39b3c;padding:20px}header div,main{max-width:650px;margin:auto}header a{color:#fff;font-size:14px}header strong{display:block;font-size:13px;letter-spacing:.04em}h1{font-size:clamp(24px,5vw,35px);line-height:1.2;margin:12px 0 4px}main{padding:22px 16px 36px}.panel{background:white;border:1px solid #d5e0ec;border-radius:12px;padding:22px;box-shadow:0 6px 20px #092b5710}label{display:grid;gap:6px;font-weight:650;font-size:14px;margin:14px 0}input{width:100%;padding:12px;border:1px solid #b6c7da;border-radius:7px;font:inherit}button,.button{display:inline-block;border:0;border-radius:7px;background:#07539c;color:white;font:700 14px system-ui;padding:13px 17px;cursor:pointer;text-decoration:none}button:disabled{opacity:.6;cursor:wait}small,.note{font-size:13px;color:#53677c}#status{overflow-wrap:anywhere;font-weight:600;margin:14px 0 0}#status.error{color:#a22020}#status.success{color:#17633a}#result{border-top:1px solid #d5e0ec;margin-top:16px;padding-top:14px}[hidden]{display:none!important}footer{font-size:13px;color:#53677c;margin-top:16px}a{color:#07539c}@media(max-width:450px){.panel{padding:16px}button,.button{width:100%;text-align:center}}
+</style></head><body><header><div><a href="careers.html#student-placements">← Back to Careers</a><strong>TW&amp;D ENGINEERING CONSULT &amp; SERVICES LTD</strong><h1>Download your placement letter</h1><div>NYSC · SIWES · Industrial Training</div></div></header><main><section class="panel"><p>Already approved for your placement? Enter the reference and private download code sent to your registered email after final management approval.</p><form id="letterForm" autocomplete="off"><label>Application reference<input id="reference" name="applicationId" placeholder="TWD-..." maxlength="64" autocomplete="off" spellcheck="false" required></label><label>Private download code<input id="code" name="code" type="password" maxlength="64" autocomplete="off" spellcheck="false" required></label><button id="prepare" type="submit">Prepare approved PDF</button><p class="note">Only approved applicants can access their letter. Your submitted name and placement information cannot be edited here.</p><p id="status" role="status" aria-live="polite"></p></form><section id="result" hidden><strong>Your approved PDF is ready.</strong><p>Tap below to save or open your official letter on your device.</p><a id="save" class="button" download>Download PDF letter</a></section></section><footer>Not yet approved? Wait for your final placement approval email. For a missing code or technical assistance, contact <a href="mailto:careers@twdengineeringconsult.com">careers@twdengineeringconsult.com</a>.</footer></main>
+<script>
+const ENDPOINT="https://script.google.com/macros/s/AKfycby3IUokJR9f7lufO9vXF845KReC2IMdavtdnnrjXDT21lw5pb6y1n641kiAdUO9u8Jqlg/exec";
+const $=id=>document.getElementById(id);
+let objectUrl=null;
+function resetPdf(){if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=null}$('save').removeAttribute('href');$('result').hidden=true}
+function status(message,kind=''){$('status').textContent=message;$('status').className=kind}
+$('letterForm').addEventListener('input',resetPdf);
+$('letterForm').addEventListener('submit',async event=>{
+  event.preventDefault();if($('prepare').disabled)return;resetPdf();
+  const applicationId=$('reference').value.trim(),code=$('code').value.trim();
+  if(!/^TWD-[A-Za-z0-9_-]{10,60}$/.test(applicationId)||!/^[a-fA-F0-9]{64}$/.test(code)){status('Enter the complete application reference and 64-character private code from your approval email.','error');return}
+  $('prepare').disabled=true;$('reference').readOnly=true;$('code').readOnly=true;status('Checking approval and preparing your PDF…');
+  try{
+    const response=await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'download_placement_letter',applicationId,code}),redirect:'follow',credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'});
+    if(!response.ok)throw Error('Recruitment service is temporarily unavailable. Please try again.');
+    const raw=await response.text();let data;
+    try{data=JSON.parse(raw)}catch{throw Error('The PDF service has not been published yet. Contact TW&D recruitment for assistance.')}
+    if(!data||data.ok!==true)throw Error(data?.message||'Approval could not be verified.');
+    if(data.mimeType!=='application/pdf'||typeof data.base64!=='string'||data.base64.length>10000000)throw Error('The server did not return a valid PDF.');
+    const bytes=Uint8Array.from(atob(data.base64),c=>c.charCodeAt(0));
+    if(bytes.length<100||String.fromCharCode(...bytes.slice(0,5))!=='%PDF-')throw Error('The PDF could not be prepared. Please contact recruitment.');
+    objectUrl=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
+    const link=$('save');link.href=objectUrl;link.download=/^TWD-PL-[A-Z0-9-]+\.pdf$/i.test(data.fileName||'')?data.fileName:'TW-D-placement-letter.pdf';$('result').hidden=false;status('Approval verified. Your letter is ready.','success');
+  }catch(error){status(error.message==='Failed to fetch'?'The PDF service could not be reached. Check your connection or contact TW&D recruitment.':error.message||'Unable to prepare your letter.','error')}
+  finally{$('prepare').disabled=false;$('reference').readOnly=false;$('code').readOnly=false}
+});
+window.addEventListener('pagehide',resetPdf);
+</script></body></html>

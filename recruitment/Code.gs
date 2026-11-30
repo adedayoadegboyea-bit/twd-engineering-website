@@ -1413,7 +1413,7 @@ function issuePlacementLetterLink_(row){
  const code=Utilities.getUuid().replace(/-/g,'')+Utilities.getUuid().replace(/-/g,'');
  record.sheet.getRange(record.row,3,1,4).setValues([[reference,issued,placementHash_(code),'PENDING']]);
  SpreadsheetApp.flush();
- const portal=ScriptApp.getService().getUrl()+'?page=placement';
+ const portal='https://twdengineeringconsult.com/placement-letter.html';
  sendTransactionalEmail_(String(v[3]),'TW&D Placement Approved — Download your official letter',
  '<p>Dear '+escapeHtml_(v[2])+',</p><p>Your '+escapeHtml_(record.details.program)+' placement has received final approval from TW&amp;D management.</p><p>Download your personalised PDF placement acceptance/reference letter from <a href="'+escapeHtml_(portal)+'">the placement portal</a>.</p><p><b>Application reference:</b> '+escapeHtml_(id)+'<br><b>Private download code:</b> '+escapeHtml_(code)+'</p><p>Keep the code private. It is issued only to the email address recorded on your application.</p><p>Regards,<br>'+escapeHtml_(CONFIG.COMPANY_NAME)+'</p>');
  record.sheet.getRange(record.row,6).setValue('SENT');
@@ -1454,4 +1454,28 @@ function downloadPlacementLetter(applicationId,code){
  const name=String(record.values[2])+'.pdf',pdf=Utilities.newBlob(placementLetterHtml_(v,record,signatureData),'text/html','placement.html').getAs('application/pdf').setName(name),bytes=pdf.getBytes();
  if(bytes.length<100||String.fromCharCode.apply(null,bytes.slice(0,5))!=='%PDF-')throw new Error('PDF conversion did not complete. Please retry or contact recruitment.');
  return {ok:true,fileName:name,mimeType:'application/pdf',base64:Utilities.base64Encode(bytes)};
+}
+
+
+/** Same-origin website download form calls this narrow JSON API.
+ * Credentials are accepted in the POST body only, never in a URL.
+ * The existing approval and private-code checks remain authoritative.
+ */
+function placementLetterPost_(e){
+  if(!e||!e.postData||typeof e.postData.contents!=='string'||e.postData.contents.length>2048)return null;
+  let d;
+  try{d=JSON.parse(e.postData.contents);}catch(err){return null;}
+  if(!d||d.action!=='download_placement_letter')return null;
+  let response;
+  try{response=downloadPlacementLetter(d.applicationId,d.code);}
+  catch(err){
+    const m=String(err&&err.message||'');
+    const safe=['Invalid application reference or private code.','Approved letter access not found. Check your reference and private code.','This placement is not currently approved.'];
+    response={ok:false,message:safe.includes(m)?m:'The letter could not be prepared. Please contact recruitment if the problem continues.'};
+  }
+  return ContentService.createTextOutput(JSON.stringify(response)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  return placementLetterPost_(e) || ContentService.createTextOutput(JSON.stringify({ok:false,message:'Unknown recruitment request.'})).setMimeType(ContentService.MimeType.JSON);
 }

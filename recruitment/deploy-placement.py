@@ -12,6 +12,9 @@ from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 
 BASE = "71065a2618e110ca2e2ca9ee87db36e2fbe758bf"
+PREVIOUS_PLACEMENT = "a09f8daa59409621bec9ccb7a6c9413f1535769c"
+PREVIOUS_FORM = "86f67b017fba7ba144d472ea9b7e9ffeba4fddf4"
+POST_DISPATCH = "\nfunction doPost(e) {\n  return placementLetterPost_(e) || ContentService.createTextOutput(JSON.stringify({ok:false,message:'Unknown recruitment request.'})).setMimeType(ContentService.MimeType.JSON);\n}\n"
 PUBLIC_DEPLOYMENT = "AKfycby3IUokJR9f7lufO9vXF845KReC2IMdavtdnnrjXDT21lw5pb6y1n641kiAdUO9u8Jqlg"
 
 def request(url, method="GET", data=None, headers=None):
@@ -24,6 +27,19 @@ def request(url, method="GET", data=None, headers=None):
 def normalize(s):
     return s.replace("\r\n", "\n").rstrip("\n") + "\n"
 
+def apply_delta(source, baseline, desired):
+    patch = "".join(difflib.unified_diff(baseline.splitlines(True), desired.splitlines(True), fromfile="a/Code.gs", tofile="b/Code.gs", n=3))
+    if not patch:
+        return source
+    with tempfile.TemporaryDirectory() as td:
+        target = Path(td) / "Code.gs"
+        target.write_text(source, encoding="utf-8")
+        check = subprocess.run(["git", "apply", "--check", "-"], cwd=td, input=patch, text=True, capture_output=True)
+        if check.returncode:
+            raise SystemExit("Live recruitment code differs in required sections. No source overwritten.")
+        subprocess.run(["git", "apply", "-"], cwd=td, input=patch, text=True, check=True, capture_output=True)
+        return target.read_text(encoding="utf-8")
+
 def patch_live(source, baseline, desired):
     # Do not replace the live recruitment-management route. Add a narrowly scoped
     # early dispatch at the opening of doGet, retaining all existing branches.
@@ -31,15 +47,7 @@ def patch_live(source, baseline, desired):
     if desired.count(old_dispatch) != 1:
         raise SystemExit("Unexpected placement dispatch source.")
     wanted = desired.replace(old_dispatch, "")
-    patch = "".join(difflib.unified_diff(baseline.splitlines(True), wanted.splitlines(True), fromfile="a/Code.gs", tofile="b/Code.gs", n=3))
-    with tempfile.TemporaryDirectory() as td:
-        target = Path(td) / "Code.gs"
-        target.write_text(source, encoding="utf-8")
-        check = subprocess.run(["git", "apply", "--check", "-"], cwd=td, input=patch, text=True, capture_output=True)
-        if check.returncode:
-            raise SystemExit("The published recruitment code differs in required integration sections. No live code was overwritten; reconcile the live source before publishing.")
-        subprocess.run(["git", "apply", "-"], cwd=td, input=patch, text=True, check=True, capture_output=True)
-        updated = target.read_text(encoding="utf-8")
+    updated = apply_delta(source, baseline, wanted)
     anchor = "function doGet(e) {"
     if updated.count(anchor) != 1:
         raise SystemExit("Existing recruitment dispatch is not uniquely identifiable.")
@@ -73,20 +81,48 @@ def run():
     live=candidates[0]
     form=normalize(Path("recruitment/Placement.html").read_text(encoding="utf-8"))
     existing=[f for f in editor if f["name"]=="Placement"]
-    if "function downloadPlacementLetter(" in live["source"]:
-        if len(existing)==1 and normalize(existing[0]["source"])==form:
-            print("Placement extension already present; no duplicate deployment made.")
-            return
-        raise SystemExit("Placement extension already exists but differs; reconcile before publishing.")
-    if existing:
-        raise SystemExit("A live Placement file already exists; no overwrite performed.")
-    baseline=normalize(subprocess.check_output(["git","show",BASE],text=True))
     desired=normalize(Path("recruitment/Code.gs").read_text(encoding="utf-8"))
-    live["source"]=patch_live(normalize(live["source"]),baseline,desired)
+    if desired.count(POST_DISPATCH.strip()) != 1:
+        raise SystemExit("Unexpected letter POST dispatcher.")
+    desired=normalize(desired.replace(POST_DISPATCH.strip(),""))
+    if "function placementLetterPost_(" in live["source"]:
+        if len(existing)==1 and normalize(existing[0]["source"])==form:
+            print("Letter download extension already present.")
+            return
+        raise SystemExit("Existing letter download extension differs; reconcile before publishing.")
+    if "function downloadPlacementLetter(" in live["source"]:
+        previous_form=normalize(subprocess.check_output(["git","show",PREVIOUS_FORM],text=True))
+        if len(existing)!=1 or normalize(existing[0]["source"])!=previous_form:
+            raise SystemExit("Existing placement form differs; no overwrite performed.")
+        previous=normalize(subprocess.check_output(["git","show",PREVIOUS_PLACEMENT],text=True))
+        live["source"]=apply_delta(normalize(live["source"]),previous,desired)
+        existing[0]["source"]=form
+    else:
+        if existing:
+            raise SystemExit("A live Placement file already exists; no overwrite performed.")
+        baseline=normalize(subprocess.check_output(["git","show",BASE],text=True))
+        live["source"]=patch_live(normalize(live["source"]),baseline,desired)
+        editor.append({"name":"Placement","type":"HTML","source":form})
+    # Preserve any existing public POST endpoint, inserting a narrow action dispatch.
+    import re
+    post_pattern=r"function\s+doPost\s*\(\s*([A-Za-z_$][\w$]*)\s*\)\s*\{"
+    posts=[(f,m) for f in editor if f["type"]=="SERVER_JS" for m in re.finditer(post_pattern,f["source"])]
+    if len(posts)>1:
+        raise SystemExit("Multiple POST entry points; no live change made.")
+    if posts:
+        f,m=posts[0]
+        guard="\n  var twdLetterResponse = placementLetterPost_("+m.group(1)+"); if (twdLetterResponse) return twdLetterResponse;\n"
+        f["source"]=f["source"][:m.end()]+guard+f["source"][m.end():]
+    else:
+        # Do not introduce a duplicate if an unrecognised declaration exists.
+        if any(re.search(r"\bdoPost\s*[(=]",f["source"]) for f in editor if f["type"]=="SERVER_JS"):
+            raise SystemExit("Unrecognised POST entry point; no live change made.")
+        live["source"]+=POST_DISPATCH
     with tempfile.TemporaryDirectory() as td:
-        js=Path(td)/"Code.js";js.write_text(live["source"],encoding="utf-8")
-        subprocess.run(["node","--check",str(js)],check=True)
-    editor.append({"name":"Placement","type":"HTML","source":form})
+        for i,f in enumerate(editor):
+            if f["type"]=="SERVER_JS":
+                js=Path(td)/("Code"+str(i)+".js");js.write_text(f["source"],encoding="utf-8")
+                subprocess.run(["node","--check",str(js)],check=True)
     api("/content","PUT",{"files":editor})
     version=api("/versions","POST",{"description":"TW&D placement extension "+os.environ["GITHUB_SHA"]})["versionNumber"]
     deployment["versionNumber"]=version
