@@ -3,6 +3,8 @@ import * as THREE from 'https://esm.sh/three@0.180.0';
 import { OrbitControls } from 'https://esm.sh/three@0.180.0/examples/jsm/controls/OrbitControls.js';
 import { GLTFExporter } from 'https://esm.sh/three@0.180.0/examples/jsm/exporters/GLTFExporter.js';
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './supabase-config.js';
+import { simplifyStudio } from './design-studio-compact.js?v=20261130-release';
+import { mountDrawingPackage, model as coordinatedModel, coordinatedWalls, activeFloorPreview } from './architectural-sheets.js?v=20261130-release';
 
 const supabase=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const $=id=>document.getElementById(id);
@@ -173,7 +175,7 @@ function setCameraView(view){
  const w=clamp(+$('width').value||12,4,80),d=clamp(+$('depth').value||18,4,80),height=(+$('storeys').value||2)*(+$('floorHeight').value||3.2);
  const span=Math.max(w,d)*2.05,centerY=height*.48;
  const floorIndex=Math.max(0,['ground','first','second','third'].indexOf($('floorPlanLevel').value)),floorY=floorIndex*(+$('floorHeight').value||3.2);
- const poses={perspective:[span*.82,height+span*.48,span*.95],front:[0,centerY+height*.12,span*1.75],side:[span*1.75,centerY+height*.12,0],top:[.01,span*2.1,.01],interior:[0,floorY+1.55,0],cutaway:[span*.55,floorY+height*.75,span*.65]};
+ const poses={perspective:[span*.82,height+span*.48,span*.95],front:[0,centerY+height*.12,span*1.75],side:[span*1.75,centerY+height*.12,0],rear:[0,centerY+height*.12,-span*1.75],left:[-span*1.75,centerY+height*.12,0],top:[.01,span*2.1,.01],interior:[0,floorY+1.55,0],cutaway:[span*.55,floorY+height*.75,span*.65]};
  const p=poses[view]||poses.perspective;camera.position.set(p[0],p[1],p[2]);controls.target.set(view==='interior'?0:0,view==='interior'?floorY+1.55:view==='top'?0:centerY,view==='interior'?-2:0);controls.update();
 }
 
@@ -519,11 +521,62 @@ function drawBuildingUnsafe(){
   controls.target.set(0,targetY,0);controls.minDistance=Math.max(3,Math.min(w,d)*.35);controls.maxDistance=Math.max(180,Math.max(w,d,total)*12);controls.update();
  }
 }
+function readArchitecturalInputs(){
+  const key=$('floorPlanLevel').value;
+  return {w:+$('width').value,d:+$('depth').value,n:+$('storeys').value,h:+$('floorHeight').value,shape:$('buildingShape').value,type:$('projectType').value,pw:+$('plotWidth').value,pd:+$('plotDepth').value,side:+$('sideSetback').value,front:+$('frontSetback').value,orientation:$('plotOrientation').value,roof:$('roofType').selectedOptions[0]?.textContent,project:$('projectName').value,client:$('clientName').value,location:$('siteLocation').value,date:new Date().toLocaleDateString('en-GB',{timeZone:'Africa/Lagos'}),names:{...floorRoomNames,[key]:$('roomNames').value},layouts:{...floorLayouts,[key]:{room_count:+$('roomCount').value,split_x:+$('primarySplitX').value/100,split_y:+$('primarySplitY').value/100,partition_direction:$('partitionDirection').value}}};
+}
+
+
+function drawCoordinatedBuilding(){
+ const m=coordinatedModel(readArchitecturalInputs()),v=getVisualSettings(),mode=v.interior.view_mode,selected=Math.max(0,['ground','first','second','third'].indexOf($('floorPlanLevel').value));
+ disposeBuildingGroup();
+ const mat=(color,roughness=.8,extra={})=>new THREE.MeshStandardMaterial({color,roughness,...extra});
+ const exterior=mat(v.wall,.86,mode==='interior'?{transparent:true,opacity:.18,depthWrite:false}:{});
+ const interior=mat('#e7e4dc',.88),slab=mat('#c5cbd1'),roof=mat(v.roof),glass=mat(v.glass,.18,{metalness:.15,transparent:true,opacity:.65}),door=mat('#80583e'),trim=mat(v.trim,.45);
+ const floorCount=mode==='cutaway'||mode==='interior'?Math.min(m.n,selected+1):m.n;
+ for(let f of m.floors.slice(0,floorCount)){
+  let base=f.i*m.h;
+  addFootprintPlate(buildingGroup,m.w,m.d,$('buildingShape').value,base,.15,slab);
+  for(let c of f.rooms){
+   let cfg=v.room_interiors?.[f.key]?.[String(f.rooms.indexOf(c))]||{},color=cfg.tile_color||v.interior.tile_color;
+   const floor=box(buildingGroup,Math.max(.01,c.w-.2),.025,Math.max(.01,c.h-.2),c.x+c.w/2-m.w/2,base+.1625,c.y+c.h/2-m.d/2,mat(color,.65));
+   if(!c.circulation&&f.rooms.indexOf(c)<String(m.names?.[f.key]||'').split(',').filter(x=>x.trim()).length)floor.userData={twdRoomSurface:true,floorKey:f.key,roomIndex:f.rooms.indexOf(c)};
+   if(v.interior.show_furniture&&/bedroom|living|lounge|office|class|dining/i.test(c.name)&&c.w>=2&&c.h>=2){
+    const bed=/bedroom/i.test(c.name),fw=Math.min(c.w-.5,1.6),fd=Math.min(c.h-.5,bed?2:.8),height=bed?.45:.75;
+    box(buildingGroup,fw,height,fd,c.x+.25+fw/2-m.w/2,base+.15+height/2,c.y+.25+fd/2-m.d/2,mat(bed?'#d9d0c0':'#aab7bd',.75));
+   }
+  }
+  for(let s of coordinatedWalls(m,f)){
+   const surface=s.rooms.length===1?exterior:interior,th=s.thickness;
+   const segment=(a,b,y0,y1,material,thick=th)=>{
+    if(b-a<1e-7||y1-y0<1e-7)return;
+    const horizontal=s.axis==='h',x=(horizontal?(a+b)/2:s.k)-m.w/2,z=(horizontal?s.k:(a+b)/2)-m.d/2;
+    return box(buildingGroup,horizontal?b-a:thick,y1-y0,horizontal?thick:b-a,x,base+(y0+y1)/2,z,material);
+   };
+   // Floor level +0.15 is the illustrative slab top. Openings retain nominal dimensions.
+   const low=.15,high=m.h;
+   if(!s.open){segment(s.a,s.b,low,high,surface);continue}
+   const bottom=low+s.sill,top=low+s.head;
+   segment(s.a,s.p,low,high,surface);segment(s.q,s.b,low,high,surface);
+   segment(s.p,s.q,low,bottom,surface);segment(s.p,s.q,top,high,surface);
+   if(s.open==='window'){
+    segment(s.p,s.q,bottom,top,glass,.035);
+    segment(s.p,s.q,bottom,bottom+.05,trim,th+.04);segment(s.p,s.q,top-.05,top,trim,th+.04);
+    segment(s.p,s.p+.045,bottom,top,trim,th+.02);segment(s.q-.045,s.q,bottom,top,trim,th+.02);
+   }else if(mode==='exterior'&&s.rooms.length===1){segment(s.p,s.q,bottom,top,door,.045)}
+  }
+ }
+ if(mode==='exterior')addFootprintPlate(buildingGroup,m.w,m.d,$('buildingShape').value,m.n*m.h,.18,roof);
+ $('footprintValue').textContent=m.area.toFixed(2)+' m²';$('storeyValue').textContent=String(m.n);$('roofValue').textContent='Flat · coordination';
+ if(camera&&controls&&!cameraInteracted){setCameraView('perspective');const span=Math.max(m.w,m.d,m.n*m.h);camera.far=Math.max(600,span*15);camera.updateProjectionMatrix();controls.maxDistance=Math.max(260,span*12);}
+ $('viewerStatus').textContent='Coordinated geometry · shared plan walls and openings · flat-roof study, not for construction.';
+}
+
 function drawBuilding(){
  // Keep the 2D footprint renderer independent of WebGL. A graphics/context failure
  // must never prevent the indicative plan from rendering or updating.
  if(buildingGroup){
-  try{drawBuildingUnsafe();}
+  try{if($('coordinated3dMode')?.checked)drawCoordinatedBuilding();else drawBuildingUnsafe();}
   catch(error){
    console.error('TW&D 3D model generation failed:',error);
    try{
@@ -537,7 +590,13 @@ function drawBuilding(){
  }
  try{
   const w=clamp(+$('width').value||12,4,80),d=clamp(+$('depth').value||18,4,80),n=clamp(+$('storeys').value||1,1,4);
-  drawPlan(w,d,n,getVisualSettings());
+  if($('coordinated3dMode')?.checked){
+   const m=coordinatedModel(readArchitecturalInputs());
+   $('planDrawing').innerHTML=activeFloorPreview(m,$('floorPlanLevel').value);
+   $('footprintValue').textContent=m.area.toFixed(2)+' m²';
+   $('storeyValue').textContent=String(m.n);
+   $('roofValue').textContent='Flat · coordination';
+  }else drawPlan(w,d,n,getVisualSettings());
  }catch(planError){
   console.error('TW&D plan drawing failed:',planError);
   const w=clamp(+$('width').value||12,4,80),d=clamp(+$('depth').value||18,4,80);
@@ -647,7 +706,7 @@ function drawPlan(w,d,n,v=getVisualSettings()){
  $('planDrawing').innerHTML=`<svg viewBox="0 0 520 360" role="img" aria-label="Conceptual ${shape}-shaped building footprint located within a plot boundary"><rect x="${px}" y="${py}" width="${plotPx}" height="${plotPy}" fill="#f7f9f4" stroke="#557b55" stroke-width="2" stroke-dasharray="6 4"/><rect x="${px+setback}" y="${py+front}" width="${Math.max(1,plotPx-2*setback)}" height="${Math.max(1,plotPy-front-setback)}" fill="none" stroke="#c19a55" stroke-dasharray="4 4"/><path d="${outline}" fill="${fill}" fill-rule="evenodd" stroke="${footprintStroke}" stroke-width="${lw+3}" stroke-linejoin="round"/><defs><clipPath id="footprintClip"><path d="${outline}" fill-rule="evenodd"/></clipPath></defs><g clip-path="url(#footprintClip)">${roomLines.join('')}</g>${doorSvg}${windowSvg}${dimensionSvg}${roomDimensionSvg}${labelSvg}<text x="${px+plotPx/2}" y="${Math.max(14,py-8)}" font-size="10" fill="#42617d" text-anchor="middle">PLOT ${plotW.toFixed(1)} m × ${plotD.toFixed(1)} m</text><text x="${px+plotPx/2}" y="${py+plotPy+14}" font-size="9" fill="#557b55" text-anchor="middle">LAND SURVEY BOUNDARY · CONCEPT SITE FIT</text><text x="${px+plotPx-8}" y="${py+14}" font-size="12" font-weight="bold" fill="#263d55" text-anchor="end">${north} ↑</text><text x="260" y="350" font-size="9" fill="#708197" text-anchor="middle">${$("floorPlanLevel").selectedOptions[0].textContent} · ${n}-storey ${shape}-shape concept · Approx. footprint ${area} m² · Setbacks indicative</text></svg><div class="site-plan-legend"><span>Green dashed: plot boundary</span><span>Gold dashed: indicative setback envelope</span><span>Blue line: building footprint</span></div>`;
 }
 function clamp(v,min,max){return Math.max(min,Math.min(max,v))}
-function collectBrief(){return {client_name:$('clientName').value.trim(),client_email:$('clientEmail').value.trim()||null,client_phone:$('clientPhone').value.trim()||null,project_name:$('projectName').value.trim(),project_type:$('projectType').value,site_location:$('siteLocation').value.trim()||null,site_dimensions:{width_m:+$('width').value,depth_m:+$('depth').value,floor_height_m:+$('floorHeight').value,storeys:+$('storeys').value,footprint_m2:+$('width').value*+$('depth').value,plot_width_m:+$('plotWidth').value,plot_depth_m:+$('plotDepth').value,front_setback_m:+$('frontSetback').value,side_setback_m:+$('sideSetback').value},building_requirements:{description:$('requirements').value.trim(),roof_type:$('roofType').value,custom_roof_description:$('customRoof').value.trim()||null,required_drawings:[...document.querySelectorAll('input[name="drawingType"]:checked')].map(x=>x.value)},visual_settings:getVisualSettings()}}
+function collectBrief(){return {client_name:$('clientName').value.trim(),client_email:$('clientEmail').value.trim()||null,client_phone:$('clientPhone').value.trim()||null,project_name:$('projectName').value.trim(),project_type:$('projectType').value,site_location:$('siteLocation').value.trim()||null,site_dimensions:{width_m:+$('width').value,depth_m:+$('depth').value,floor_height_m:+$('floorHeight').value,storeys:+$('storeys').value,footprint_m2:coordinatedModel(readArchitecturalInputs()).area,plot_width_m:+$('plotWidth').value,plot_depth_m:+$('plotDepth').value,front_setback_m:+$('frontSetback').value,side_setback_m:+$('sideSetback').value},building_requirements:{description:$('requirements').value.trim(),roof_type:$('roofType').value,custom_roof_description:$('customRoof').value.trim()||null,required_drawings:[...document.querySelectorAll('input[name="drawingType"]:checked')].map(x=>x.value)},visual_settings:getVisualSettings()}}
 async function saveDesign(e){e?.preventDefault();if(!currentUser){$('formStatus').textContent='Please sign in to your TW&D client account, then return here to save your project.';return}
  const b=collectBrief();if(!b.client_name||!b.project_name||b.site_dimensions.width_m<4||b.site_dimensions.depth_m<4){$('formStatus').textContent='Please enter a client name, project name and valid building dimensions.';return}
  if(b.building_requirements.roof_type==='custom'&&!b.building_requirements.custom_roof_description){$('formStatus').textContent='Please describe your custom roof.';return}
@@ -817,7 +876,14 @@ $('buildingPreset').addEventListener('change',()=>{
  const x=presets[p];if(!x)return;
  $('projectType').value=x.type;$('buildingShape').value=x.shape;$('storeys').value=x.floors;$('roofType').value=x.roof;$('roomCount').value=x.rooms;
  if(x.type==='school'){floorRoomNames.ground='Reception, Administration, Classrooms, Library, Staff room, Staircase';floorRoomNames.first='Classrooms, Science lab, Computer room, Staff offices, Library, Staircase';floorRoomNames.second='Lecture rooms, Offices, Library, Meeting room, Store, Staircase';}else{floorRoomNames.ground='Living room, Dining, Kitchen, Guest bedroom, Guest WC, Staircase';floorRoomNames.first='Master bedroom, Walk-in closet, Master bathroom, Bedroom 2, Bedroom 3, Family lounge';floorRoomNames.second='Bedroom 4, Bedroom 5, Family lounge, Study, Bathroom, Terrace';}
- $('floorPlanLevel').value='ground';loadActiveFloorLayout();loadActiveRoomInterior();$('customRoofWrap').hidden=true;drawBuilding();
+ if(x.type==='commercial'){
+  const programs={office:['Reception, Meeting room, Open office, Private office, WC, Staircase','Open office, Meeting room, Private office, Break room, WC, Staircase'],hotel:['Reception, Lounge, Restaurant, Kitchen, WC, Staircase','Guest room 1, Guest room 2, Guest room 3, Guest room 4, Linen store, Staircase'],clinic:['Reception, Waiting room, Consultation, Treatment, WC, Staircase','Consultation 1, Consultation 2, Records, Staff room, WC, Staircase'],commercial:['Reception, Retail space, Office, Store, WC, Staircase','Office 1, Office 2, Meeting room, Store, WC, Staircase']};
+  const rooms=programs[p]||programs.commercial;floorRoomNames.ground=rooms[0];floorRoomNames.first=rooms[1];floorRoomNames.second=rooms[1];floorRoomNames.third=rooms[1];
+ }
+ if(x.type==='school'){floorRoomNames.ground='Reception, Classroom 1, Classroom 2, Staff room, WC, Staircase';floorRoomNames.first='Classroom 3, Classroom 4, Science lab, Staff room, WC, Staircase';floorRoomNames.second='Classroom 5, Classroom 6, Library, Staff room, WC, Staircase';floorRoomNames.third=floorRoomNames.second}
+ if(x.type==='residential'){floorRoomNames.first='Master bedroom, Bathroom, Bedroom 2, Bedroom 3, Family lounge, Staircase';floorRoomNames.second='Bedroom 4, Bedroom 5, Family lounge, Study, Bathroom, Staircase';floorRoomNames.third='Lounge, Bedroom, Bathroom, Study, Store, Staircase'}
+ for(const key of ['ground','first','second','third'])floorLayouts[key]={room_count:+x.rooms,split_x:.5,split_y:.52,partition_direction:'mixed'};
+ $('floorPlanLevel').value='ground';updateFloorPlanLevels();loadActiveFloorLayout();loadActiveRoomInterior();$('customRoofWrap').hidden=true;drawBuilding();
 });
 const aestheticPalettes={
  modern:{wall:'#e7e4dc',roof:'#233b57',glass:'#79b6d4',trim:'#ffffff',line:'#42617d',fill:'#f7fafc'},
@@ -867,14 +933,105 @@ $('retryPreview').addEventListener('click',()=>{setup3D();if(renderer)setCameraV
 
 $('designForm').addEventListener('submit',saveDesign);$('uploadProjectFiles').addEventListener('click',uploadProjectDocuments);$('requestTakeoff').addEventListener('click',requestAutomatedTakeoff);$('printBrief').addEventListener('click',()=>window.print());
 $('downloadGlb').addEventListener('click',()=>{if(!buildingGroup)return;const exporter=new GLTFExporter();$('viewerStatus').textContent='Preparing 3D model file…';exporter.parse(buildingGroup,result=>{const blob=new Blob([result],{type:'model/gltf-binary'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='twd-building-concept-preview.glb';a.click();URL.revokeObjectURL(url);$('viewerStatus').textContent='Concept model exported as GLB. This is a visual massing model, not a CAD or structural file.';},error=>{$('viewerStatus').textContent='Model export failed: '+(error.message||'Please try again.');},{binary:true});});
-function exportFootprintSvg(){const svg=$('planDrawing').querySelector('svg');if(!svg)return null;const clone=svg.cloneNode(true);clone.setAttribute('xmlns','http://www.w3.org/2000/svg');clone.setAttribute('width','520');clone.setAttribute('height','360');clone.setAttribute('role','img');clone.setAttribute('aria-label','TW&D Engineering conceptual footprint plan');return new XMLSerializer().serializeToString(clone);}
+function exportFootprintSvg(){const svg=$('planDrawing').querySelector('svg');if(!svg)return null;const clone=svg.cloneNode(true);clone.setAttribute('xmlns','http://www.w3.org/2000/svg');const vb=svg.viewBox.baseVal;clone.setAttribute('width','520');clone.setAttribute('height',String(Math.max(1,Math.round(520*vb.height/Math.max(1,vb.width)))));clone.setAttribute('role','img');clone.setAttribute('aria-label','TW&D Engineering conceptual footprint plan');return new XMLSerializer().serializeToString(clone);}
  $('downloadSvg').addEventListener('click',()=>{const source=exportFootprintSvg();if(!source)return;const blob=new Blob([source],{type:'image/svg+xml;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='twd-footprint-concept-vector.svg';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);});
- $('downloadPng').addEventListener('click',()=>{const source=exportFootprintSvg();if(!source)return;const status=$('viewerStatus');status.textContent='Rendering high-resolution 6000 px plan…';const blob=new Blob([source],{type:'image/svg+xml;charset=utf-8'});const sourceUrl=URL.createObjectURL(blob);const img=new Image();img.onload=()=>{try{const width=6000,height=Math.round(6000*360/520),canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;const ctx=canvas.getContext('2d');ctx.fillStyle='#ffffff';ctx.fillRect(0,0,width,height);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(img,0,0,width,height);canvas.toBlob(png=>{if(!png){status.textContent='PNG export failed. Please use the vector SVG export.';URL.revokeObjectURL(sourceUrl);return;}const pngUrl=URL.createObjectURL(png),a=document.createElement('a');a.href=pngUrl;a.download='twd-footprint-concept-6000px.png';a.click();setTimeout(()=>URL.revokeObjectURL(pngUrl),2000);status.textContent='High-resolution 6000 px PNG exported. For unlimited scaling, use the vector SVG export.';URL.revokeObjectURL(sourceUrl);},'image/png');}catch(error){status.textContent='High-resolution export failed: '+(error.message||'Please use SVG.');URL.revokeObjectURL(sourceUrl);}};img.onerror=()=>{status.textContent='Could not render the plan image. Please use the vector SVG export.';URL.revokeObjectURL(sourceUrl);};img.src=sourceUrl;});
+ $('downloadPng').addEventListener('click',()=>{const source=exportFootprintSvg();if(!source)return;const status=$('viewerStatus');status.textContent='Rendering high-resolution 6000 px plan…';const blob=new Blob([source],{type:'image/svg+xml;charset=utf-8'});const sourceUrl=URL.createObjectURL(blob);const img=new Image();img.onload=()=>{try{const width=6000,height=Math.max(1,Math.round(6000*img.height/Math.max(1,img.width))),canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;const ctx=canvas.getContext('2d');ctx.fillStyle='#ffffff';ctx.fillRect(0,0,width,height);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(img,0,0,width,height);canvas.toBlob(png=>{if(!png){status.textContent='PNG export failed. Please use the vector SVG export.';URL.revokeObjectURL(sourceUrl);return;}const pngUrl=URL.createObjectURL(png),a=document.createElement('a');a.href=pngUrl;a.download='twd-footprint-concept-6000px.png';a.click();setTimeout(()=>URL.revokeObjectURL(pngUrl),2000);status.textContent='High-resolution 6000 px PNG exported. For unlimited scaling, use the vector SVG export.';URL.revokeObjectURL(sourceUrl);},'image/png');}catch(error){status.textContent='High-resolution export failed: '+(error.message||'Please use SVG.');URL.revokeObjectURL(sourceUrl);}};img.onerror=()=>{status.textContent='Could not render the plan image. Please use the vector SVG export.';URL.revokeObjectURL(sourceUrl);};img.src=sourceUrl;});
+
+ // Architectural view export: capture the actual WebGL scene, not the SVG footprint.
+ function architecturalExportSize(width,height,longEdge,maxWidth,maxHeight,pixelBudget){
+  if(![width,height,longEdge,maxWidth,maxHeight,pixelBudget].every(x=>Number.isFinite(x)&&x>0))throw new Error('Invalid graphics export dimensions.');
+  const factor=Math.min(longEdge/Math.max(width,height),maxWidth/width,maxHeight/height,Math.sqrt(pixelBudget/(width*height)));
+  return {width:Math.max(1,Math.floor(width*factor)),height:Math.max(1,Math.floor(height*factor))};
+ }
+ function exportArchitecturalView(longEdge,format='png'){
+  const status=$('viewerStatus');
+  if(!renderer||!scene||!camera||previewContextLost||viewer.dataset.previewState!=='ready'){status.textContent='Start the 3D preview before exporting a building view.';return;}
+  const currentRenderer=renderer,currentCamera=camera;
+  const originalSize=currentRenderer.getSize(new THREE.Vector2()),originalRatio=currentRenderer.getPixelRatio(),originalAspect=currentCamera.aspect;
+  const buttons=[...document.querySelectorAll('[data-twd-3d-export]')];
+  let capture;
+  try{
+   const gl=currentRenderer.getContext(),viewport=gl.getParameter(gl.MAX_VIEWPORT_DIMS),bufferLimit=gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),textureLimit=gl.getParameter(gl.MAX_TEXTURE_SIZE);
+   const mobile=matchMedia('(max-width: 760px)').matches;
+   const size=architecturalExportSize(originalSize.x,originalSize.y,longEdge,Math.min(viewport[0],bufferLimit,textureLimit),Math.min(viewport[1],bufferLimit,textureLimit),mobile?12000000:36000000);
+   if(size.width<64||size.height<64)throw new Error('Graphics surface is too small.');
+   buttons.forEach(b=>b.disabled=true);
+   status.textContent='Capturing actual 3D view at '+size.width+' × '+size.height+' pixels…';
+   currentRenderer.setPixelRatio(1);
+   currentRenderer.setSize(size.width,size.height,false);
+   currentCamera.aspect=size.width/size.height;currentCamera.updateProjectionMatrix();
+   currentRenderer.render(scene,currentCamera);
+   if(gl.isContextLost()||currentRenderer.domElement.width!==size.width||currentRenderer.domElement.height!==size.height||gl.drawingBufferWidth!==size.width||gl.drawingBufferHeight!==size.height)throw new Error('The device could not allocate the requested resolution. Try 4K.');
+   const mode=$('interiorViewMode').value.replace(/[^a-z0-9_-]/gi,'');
+   capture=new Promise((resolve,reject)=>currentRenderer.domElement.toBlob(blob=>blob?resolve({blob,size,mode}):reject(new Error('Image capture returned no data. Try a lower resolution.')),format==='jpg'?'image/jpeg':'image/png',.94));
+  }catch(error){
+   status.textContent='3D export failed: '+(error.message||'Please try again.');
+  }finally{
+   try{currentRenderer.setPixelRatio(originalRatio);currentRenderer.setSize(originalSize.x,originalSize.y,false);currentCamera.aspect=originalAspect;currentCamera.updateProjectionMatrix();if(!previewContextLost)currentRenderer.render(scene,currentCamera);}
+   catch(error){console.error('Could not restore 3D preview after export',error);status.textContent='Preview restoration failed. Use Retry 3D preview.';}
+   if(!capture)buttons.forEach(b=>b.disabled=false);
+  }
+  if(capture)capture.then(({blob,size,mode})=>{
+   const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='twd-3d-'+mode+'-'+size.width+'x'+size.height+'.'+format;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+   status.textContent='3D view exported at '+size.width+' × '+size.height+' pixels. Concept visualisation only.';
+  }).catch(error=>{status.textContent='3D export failed: '+(error.message||'Please try again.');}).finally(()=>buttons.forEach(b=>b.disabled=false));
+ }
+ function addArchitecturalButton(after,id,label,handler,isExport=false){
+  if($(id))return $(id);
+  const button=document.createElement('button');button.id=id;button.type='button';button.className='secondary';button.textContent=label;
+  if(isExport)button.dataset.twd3dExport='true';
+  button.addEventListener('click',handler);after.insertAdjacentElement('afterend',button);return button;
+ }
+ $('downloadPng').textContent='Download 2D plan PNG (6000 px)';
+ const rearViewButton=addArchitecturalButton($('viewFront'),'viewRear','Rear',()=>showExteriorView('rear'));
+ addArchitecturalButton($('viewSide'),'viewLeft','Opposite side',()=>showExteriorView('left'));
+ const export4kButton=addArchitecturalButton($('downloadPng'),'download3d4k','Download 3D PNG (up to 4K)',()=>exportArchitecturalView(3840),true);
+ const export6kButton=addArchitecturalButton(export4kButton,'download3d6k','Download 3D PNG (up to 6K)',()=>exportArchitecturalView(6000),true);
+ const export8kButton=addArchitecturalButton(export6kButton,'download3d8k','Download 3D PNG (up to 8K)',()=>exportArchitecturalView(7680),true);
+ const exportJpgButton=addArchitecturalButton(export8kButton,'download3dJpg','Download 3D JPG (up to 4K)',()=>exportArchitecturalView(3840,'jpg'),true);
+ addArchitecturalButton(exportJpgButton,'download3dObj','Download model OBJ',async()=>{
+  const status=$('viewerStatus');
+  if(!buildingGroup){status.textContent='Start the 3D preview first.';return}
+  try{
+   const {OBJExporter}=await import('https://esm.sh/three@0.180.0/examples/jsm/exporters/OBJExporter.js');
+   const source=new OBJExporter().parse(buildingGroup);
+   const url=URL.createObjectURL(new Blob([source],{type:'text/plain'})),a=document.createElement('a');a.href=url;a.download='twd-concept-model.obj';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+   status.textContent='OBJ geometry exported. Materials and textures are not included; use GLB for presentation.';
+  }catch(error){status.textContent='OBJ export failed: '+error.message}
+ });
+ let nightMode=false;
+ const lightingButton=addArchitecturalButton($('viewTop'),'viewLighting','Night lighting',()=>{
+  if(!scene||!renderer)return;
+  nightMode=!nightMode;
+  scene.traverse(o=>{
+   if(o.isHemisphereLight){if(o.userData.twdDayIntensity===undefined)o.userData.twdDayIntensity=o.intensity;o.intensity=nightMode?.2:o.userData.twdDayIntensity}
+   if(o.isDirectionalLight){if(o.userData.twdDayIntensity===undefined)o.userData.twdDayIntensity=o.intensity;o.intensity=nightMode?o.userData.twdDayIntensity*.15:o.userData.twdDayIntensity}
+   if(o.isMesh&&o.material?.uniforms?.top&&o.material?.uniforms?.bottom){
+    o.material.uniforms.top.value.set(nightMode?'#101b36':'#6e91b2');o.material.uniforms.bottom.value.set(nightMode?'#40516c':'#e5edf2');
+   }
+  });
+  scene.fog?.color.set(nightMode?'#40516c':'#c8d5df');
+  lightingButton.textContent=nightMode?'Day lighting':'Night lighting';
+  $('viewerStatus').textContent=nightMode?'Night lighting study (illustrative, not a lighting calculation).':'Daylight presentation.';
+ });
+
 try{
  const initialWidth=clamp(+$('width').value||12,4,80),initialDepth=clamp(+$('depth').value||18,4,80),initialFloors=clamp(+$('storeys').value||1,1,4);
  drawPlan(initialWidth,initialDepth,initialFloors,getVisualSettings());
 }catch(initialPlanError){console.error('TW&D initial plan render failed:',initialPlanError);}
+const modeLabel=document.createElement('label');
+modeLabel.style.cssText='display:flex;align-items:center;gap:8px;margin:10px 0;color:#314761;font-size:13px';
+const modeToggle=document.createElement('input');modeToggle.type='checkbox';modeToggle.id='coordinated3dMode';modeToggle.checked=true;modeToggle.style.width='auto';
+modeLabel.append(modeToggle,document.createTextNode('Use coordinated 3D wall/opening model (flat-roof study). Turn off for decorative visualisation.'));
+$('viewer').parentElement.insertAdjacentElement('afterend',modeLabel);
+modeToggle.addEventListener('change',()=>{drawBuilding();setCameraView('perspective')});
 setup3D();
+drawBuilding();
+try {
+ const updateArchitecturalSheets=mountDrawingPackage(document.querySelector('.ds-grid'),readArchitecturalInputs);
+ $('refreshPreview').addEventListener('click',updateArchitecturalSheets);
+} catch(error){console.error('TW&D architectural sheet panel failed:',error);}
+try{simplifyStudio()}catch(error){console.error('TW&D compact layout failed:',error)}
 $('invoiceList').addEventListener('click',startInvoicePayment);
 $('adminRateForm').addEventListener('submit',saveAdminRate);
 $('adminCatalogList').addEventListener('click',adminActions);

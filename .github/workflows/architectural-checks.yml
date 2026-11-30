@@ -1,0 +1,30 @@
+name: Architectural drawing regression checks
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - architectural-sheets.js
+      - design-studio.js
+      - design-studio-compact.js
+      - design-studio.css
+      - design-studio.html
+      - tests/architectural-*.test.mjs
+      - .github/workflows/architectural-checks.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  geometry-and-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/architectural-sheets.test.mjs
+      - run: node --input-type=module --check < design-studio.js
+      - run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/architectural-browser.test.mjs
+      - run: node tests/architectural-compact.test.mjs
