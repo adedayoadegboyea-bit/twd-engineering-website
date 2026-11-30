@@ -210,6 +210,8 @@ function doPost(e) {
     if (data.action === "admin_login") return handleAdminLogin_(data);
     if (data.action === "admin_logout") return handleAdminLogout_(data);
     if (data.action === "admin_subscriptions") return handleAdminSubscriptions_(data);
+    if (data.action === "admin_accounts") return handleAdminAccounts_(data);
+    if (data.action === "admin_remove_account") return handleAdminRemoveAccount_(data);
     if (data.action === "admin_update_subscription") return handleAdminSubscriptionUpdate_(data);
     if (data.action === "register") return handleRegister_(data);
     if (data.action === "verify_email") return handleVerifyEmail_(data);
@@ -1004,6 +1006,69 @@ function handleAdminLogout_(data) {
   }
   return json({ok:true});
 }
+
+// Administrator-only account moderation. Retains original records; no row/file deletion.
+function handleAdminAccounts_(data){
+  requireAdminSession_(data.adminSessionToken);
+  const sh=getMarketplaceSpreadsheet_().getSheetByName(CONFIG.USERS_SHEET_NAME);
+  if(!sh||sh.getLastRow()<2)return json({ok:true,accounts:[],total:0});
+  const values=sh.getDataRange().getValues(),ix={};
+  values[0].forEach((v,i)=>ix[String(v)]=i);
+  const q=String(data.query||"").trim().toLowerCase().slice(0,150);
+  const offset=Math.max(0,Math.min(1000000,Math.floor(Number(data.offset)||0)));
+  const matches=values.slice(1).reverse().map(r=>userFromRow_(r,ix)).filter(u=>u.userId&&(!q||[u.userId,u.fullName,u.businessName,u.email,u.phone].join(" ").toLowerCase().includes(q)));
+  return json({ok:true,total:matches.length,offset:offset,accounts:matches.slice(offset,offset+50).map(u=>({userId:u.userId,status:u.status,fullName:u.fullName,businessName:u.businessName,email:u.email,phone:u.phone}))});
+}
+function moderationText_(v){const s=String(v||"");return /^[=+\-@\t\r]/.test(s)?"'"+s:s;}
+function moderationRows_(ss,name,matchColumn,matchValue,fromStates,toState){
+  const sh=ss.getSheetByName(name);if(!sh||sh.getLastRow()<2)return 0;
+  const ix=getHeaderMap_(sh);
+  if(!ix[matchColumn]||!ix.Status)throw new Error("Moderation columns are missing in "+name);
+  const rows=sh.getDataRange().getValues();let count=0;
+  for(let i=1;i<rows.length;i++){
+    const value=String(rows[i][ix[matchColumn]-1]||"");
+    const status=String(rows[i][ix.Status-1]||"").toUpperCase();
+    if(value.toLowerCase()===String(matchValue).toLowerCase()&&(!fromStates||fromStates.includes(status))&&status!==toState){
+      sh.getRange(i+1,ix.Status).setValue(toState);count++;
+    }
+  }
+  return count;
+}
+function handleAdminRemoveAccount_(data){
+  const admin=requireAdminSession_(data.adminSessionToken);
+  const id=required_(data.userId,"Customer account ID");
+  const reason=required_(data.reason,"Violation reason").slice(0,1000);
+  if(reason.length<10)throw new Error("Enter a specific violation reason (at least 10 characters).");
+  if(String(data.confirmUserId||"")!==id)throw new Error("Confirm the exact customer account ID before removing it.");
+  const lock=LockService.getScriptLock();lock.waitLock(10000);
+  try{
+    requireAdminSession_(data.adminSessionToken);
+    const ss=getMarketplaceSpreadsheet_(),sh=ss.getSheetByName(CONFIG.USERS_SHEET_NAME);
+    if(!sh)throw new Error("Customer account sheet is unavailable.");
+    const ix=getHeaderMap_(sh);
+    if(!ix["User ID"]||!ix.Email||!ix.Status)throw new Error("Customer account columns are incomplete.");
+    const rows=sh.getDataRange().getValues(),found=[];
+    for(let i=1;i<rows.length;i++)if(String(rows[i][ix["User ID"]-1])===id)found.push(i+1);
+    if(found.length!==1)throw new Error("Customer ID must identify exactly one existing account.");
+    const row=found[0],email=String(rows[row-1][ix.Email-1]||"");
+    const adminEmail=String(PropertiesService.getScriptProperties().getProperty("MARKETPLACE_ADMIN_EMAIL")||CONFIG.MANAGEMENT_EMAIL).trim().toLowerCase();
+    if(email.trim().toLowerCase()===adminEmail||email.trim().toLowerCase()===String(admin).trim().toLowerCase())throw new Error("Administrator accounts cannot be removed here.");
+    const log=getOrCreateSheet_(ss,"Marketplace Moderation Audit",["Timestamp","Admin Email","User ID","Customer Email","Previous Status","Violation Reason","Action","Result","Listings Hidden","Sessions Revoked"]);
+    const previous=String(rows[row-1][ix.Status-1]||"");
+    log.appendRow([new Date(),moderationText_(admin),moderationText_(id),moderationText_(email),moderationText_(previous),moderationText_(reason),"REMOVE_ACCOUNT","STARTED",0,0]);
+    const auditRow=log.getLastRow();
+    // Disable authentication first, and retain a tombstone to prevent re-registering the same email.
+    sh.getRange(row,ix.Status).setValue("DELETED");
+    SpreadsheetApp.flush();
+    const sessions=moderationRows_(ss,CONFIG.SESSIONS_SHEET_NAME,"User ID",id,["ACTIVE"],"REVOKED");
+    moderationRows_(ss,CONFIG.VERIFICATION_SHEET_NAME,"User ID",id,["PENDING"],"REVOKED");
+    moderationRows_(ss,CONFIG.PASSWORD_RESET_SHEET_NAME,"Email",email,["PENDING"],"REVOKED");
+    const hidden=moderationRows_(ss,CONFIG.SHEET_NAME,"Account ID",id,["APPROVED","PENDING_REVIEW","DRAFT_UPLOAD","PENDING"],"ACCOUNT_REMOVED");
+    log.getRange(auditRow,8,1,3).setValues([["COMPLETED",hidden,sessions]]);
+    return json({ok:true,message:"Customer account removed from Marketplace access. Historical records retained.",userId:id,status:"DELETED",listingsHidden:hidden,sessionsRevoked:sessions});
+  }finally{lock.releaseLock();}
+}
+
 function handleAdminSubscriptions_(data) {
   requireAdminSession_(data.adminSessionToken);
   const props=PropertiesService.getScriptProperties();
@@ -1524,9 +1589,13 @@ function getApprovedListings_() {
     }
   );
 
+  const removedOwners=new Set();
+  const ownerSheet=spreadsheet.getSheetByName(CONFIG.USERS_SHEET_NAME);
+  if(ownerSheet&&ownerSheet.getLastRow()>1){const u=ownerSheet.getDataRange().getValues(),id=u[0].indexOf("User ID"),st=u[0].indexOf("Status");if(id>=0&&st>=0)u.slice(1).forEach(r=>{if(["DELETED","BLOCKED"].includes(String(r[st]).toUpperCase()))removedOwners.add(String(r[id]));});}
   return values
     .slice(1)
     .filter(function(row) {
+      if(removedOwners.has(String(row[index["Account ID"]]||"")))return false;
 
       const status =
         String(
@@ -2020,7 +2089,7 @@ function requireSession_(token) {
   const sh=ss.getSheetByName(CONFIG.SESSIONS_SHEET_NAME); if(!sh) throw new Error("Marketplace account system is not configured.");
   const vals=sh.getDataRange().getValues(), h=vals[0], idx={}; h.forEach(function(x,i){idx[String(x)]=i;}); const now=new Date();
   const th=hashValue_(raw, "TWDM_SESSION");
-  for(let i=1;i<vals.length;i++){ if(String(vals[i][idx["Token Hash"]]||"")===th && String(vals[i][idx["Status"]]||"")==="ACTIVE") { const exp=new Date(vals[i][idx["Expires At"]]); if(exp>now) { const u=findUserById_(vals[i][idx["User ID"]]); if(u && u.status!=="BLOCKED") return u; } } }
+  for(let i=1;i<vals.length;i++){ if(String(vals[i][idx["Token Hash"]]||"")===th && String(vals[i][idx["Status"]]||"")==="ACTIVE") { const exp=new Date(vals[i][idx["Expires At"]]); if(exp>now) { const u=findUserById_(vals[i][idx["User ID"]]); if(u && u.status==="ACTIVE") return u; } } }
   throw new Error("Your session has expired. Please sign in again.");
 }
 function createSession_(userId){
@@ -2088,6 +2157,11 @@ function handleVerifyEmailLink_(email, token){
 }
 
 function activateVerifiedUser_(v){
+  const lock=LockService.getScriptLock();lock.waitLock(10000);
+  try{
+  const pendingUser=findUserById_(String(v.values[v.ix["User ID"]]));
+  if(!pendingUser||pendingUser.status!=="PENDING_EMAIL") throw new Error("This account cannot be activated.");
+  if(String(v.sheet.getRange(v.row,v.ix.Status+1).getValue())!=="PENDING") throw new Error("Verification is no longer pending.");
   v.sheet.getRange(v.row,v.ix["Status"]+1).setValue("VERIFIED");
   const ss=SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty("SHEET_ID"));
   const ush=ss.getSheetByName(CONFIG.USERS_SHEET_NAME);
@@ -2099,6 +2173,7 @@ function activateVerifiedUser_(v){
   const u=findUserById_(String(v.values[v.ix["User ID"]]));
   try{MailApp.sendEmail({to:CONFIG.MANAGEMENT_EMAIL,subject:"New Verified TW&D Marketplace Account",body:"A marketplace account has completed email verification.\n\nName: "+u.fullName+"\nBusiness: "+u.businessName+"\nEmail: "+u.email+"\nPhone: "+u.phone+"\nUser ID: "+u.userId,replyTo:CONFIG.REPLY_TO});}catch(e){console.error(e);}
   return json({ok:true,message:"Email verified. Your marketplace account is now active.",token:createSession_(u.userId),user:publicUser_(u)});
+  }finally{lock.releaseLock();}
 }
 
 function emailVerificationHtml_(fullName,email,code,verifyUrl){
@@ -2111,6 +2186,7 @@ function handleResendVerification_(data){
   const email=requiredEmail_(data.email); const u=findUserByEmail_(email);
   if(!u) throw new Error("Account not found. Create an account first.");
   if(u.status==="ACTIVE") throw new Error("This account is already verified. Please sign in.");
+  if(u.status!=="PENDING_EMAIL") throw new Error("This account is unavailable. Contact Marketplace management.");
   const ss=SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty("SHEET_ID")); const vsh=ss.getSheetByName(CONFIG.VERIFICATION_SHEET_NAME); const v=getVerificationRow_(email);
   const code=String(Math.floor(100000+Math.random()*900000)), linkToken=randomToken_(), expires=new Date(Date.now()+15*60*1000);
   const verifyUrl=ScriptApp.getService().getUrl()+"?action=verify_email&email="+encodeURIComponent(email)+"&token="+encodeURIComponent(linkToken);
@@ -2169,8 +2245,8 @@ function handlePasswordReset_(data){
 function handleLogin_(data){const email=requiredEmail_(data.email), password=String(data.password||""); const u=findUserByEmail_(email); if(!u) throw new Error("Account not found. Please create an account first."); const ss=SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty("SHEET_ID")), sh=ss.getSheetByName(CONFIG.USERS_SHEET_NAME), vals=sh.getDataRange().getValues(), h=vals[0], idx={}; h.forEach(function(x,i){idx[String(x)]=i;}); let salt=""; for(let i=1;i<vals.length;i++){if(String(vals[i][idx["User ID"]])===u.userId){salt=String(vals[i][idx["Password Salt"]]||"");break;}} if(hashValue_(password,salt)!==hashValue_(password,salt) && false){} const stored=vals.slice(1).find(r=>String(r[idx["User ID"]])===u.userId); if(!stored || hashValue_(password,String(stored[idx["Password Salt"]]))!==String(stored[idx["Password Hash"]])) throw new Error("Incorrect email or password."); if(u.status==="PENDING_EMAIL") throw new Error("Please verify your email before signing in. Use the verification code sent to your email."); if(u.status!=="ACTIVE") throw new Error("This account is not active."); return json({ok:true,message:"Signed in successfully.",token:createSession_(u.userId),user:publicUser_(u)});}
 function handleLogout_(data){try{const raw=clean_(data.sessionToken); const ss=SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty("SHEET_ID")), sh=ss.getSheetByName(CONFIG.SESSIONS_SHEET_NAME); if(raw&&sh){const vals=sh.getDataRange().getValues(),h=vals[0],idx={};h.forEach(function(x,i){idx[String(x)]=i;});for(let i=1;i<vals.length;i++)if(String(vals[i][idx["Token Hash"]])===hashValue_(raw,"TWDM_SESSION"))sh.getRange(i+1,idx["Status"]+1).setValue("REVOKED");}}catch(e){} return json({ok:true});}
 function handleMe_(data){const u=requireSession_(data.sessionToken); return json({ok:true,user:publicUser_(u)});}
-function sellerProfile_(userId){const u=findUserById_(userId); if(!u) return null; const ss=SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty("SHEET_ID")), sh=ss.getSheetByName(CONFIG.SHEET_NAME); let count=0, items=[]; if(sh&&sh.getLastRow()>1){const v=sh.getDataRange().getValues(),h=v[0],idx={};h.forEach(function(x,i){idx[String(x)]=i;});for(let i=1;i<v.length;i++){if(String(v[i][idx["Account ID"]]||"")===userId&&String(v[i][idx["Status"]]||"").toUpperCase()==="APPROVED"){count++;items.push(String(v[i][idx["Listing ID"]]||""));}}} return {user:publicUser_(u),approvedListings:count,listingIds:items};}
-function handleSendMessage_(data){const u=requireSession_(data.sessionToken), to=clean_(data.toUserId), listingId=clean_(data.listingId), msg=required_(data.message,"Message"); if(!to||to===u.userId) throw new Error("Invalid recipient."); const target=findUserById_(to); if(!target) throw new Error("Seller account not found."); const ss=SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty("SHEET_ID")); ss.getSheetByName(CONFIG.MESSAGES_SHEET_NAME).appendRow([new Date(),"MSG-"+Utilities.getUuid().slice(0,12).toUpperCase(),listingId,u.userId,to,msg,"UNREAD"]); return json({ok:true,message:"Message sent."});}
+function sellerProfile_(userId){const u=findUserById_(userId); if(!u||u.status!=="ACTIVE") return null; const ss=SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty("SHEET_ID")), sh=ss.getSheetByName(CONFIG.SHEET_NAME); let count=0, items=[]; if(sh&&sh.getLastRow()>1){const v=sh.getDataRange().getValues(),h=v[0],idx={};h.forEach(function(x,i){idx[String(x)]=i;});for(let i=1;i<v.length;i++){if(String(v[i][idx["Account ID"]]||"")===userId&&String(v[i][idx["Status"]]||"").toUpperCase()==="APPROVED"){count++;items.push(String(v[i][idx["Listing ID"]]||""));}}} return {user:publicUser_(u),approvedListings:count,listingIds:items};}
+function handleSendMessage_(data){const u=requireSession_(data.sessionToken), to=clean_(data.toUserId), listingId=clean_(data.listingId), msg=required_(data.message,"Message"); if(!to||to===u.userId) throw new Error("Invalid recipient."); const target=findUserById_(to); if(!target||target.status!=="ACTIVE") throw new Error("Seller account is unavailable."); const ss=SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty("SHEET_ID")); ss.getSheetByName(CONFIG.MESSAGES_SHEET_NAME).appendRow([new Date(),"MSG-"+Utilities.getUuid().slice(0,12).toUpperCase(),listingId,u.userId,to,msg,"UNREAD"]); return json({ok:true,message:"Message sent."});}
 function handleMessages_(data){const u=requireSession_(data.sessionToken), ss=SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty("SHEET_ID")), sh=ss.getSheetByName(CONFIG.MESSAGES_SHEET_NAME); if(!sh||sh.getLastRow()<2)return json({ok:true,messages:[]}); const v=sh.getDataRange().getValues(),h=v[0],idx={};h.forEach(function(x,i){idx[String(x)]=i;}); const out=[];for(let i=1;i<v.length;i++){if(String(v[i][idx["From User ID"]])===u.userId||String(v[i][idx["To User ID"]])===u.userId)out.push({id:String(v[i][idx["Message ID"]]),listingId:String(v[i][idx["Listing ID"]]),fromUserId:String(v[i][idx["From User ID"]]),toUserId:String(v[i][idx["To User ID"]]),message:String(v[i][idx["Message"]]),timestamp:String(v[i][idx["Timestamp"]]),status:String(v[i][idx["Status"]])});} return json({ok:true,messages:out.slice(-100)});}
 /**
  * REQUIRED FIELD
