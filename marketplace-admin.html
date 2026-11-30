@@ -26,19 +26,19 @@ input,textarea{box-sizing:border-box;width:100%;padding:12px;border:1px solid #c
 </head>
 <body>
 <main class="admin-page"><div class="shell"><section class="panel">
-<header class="top"><div><span>TW&D ENGINEERING CONSULT & SERVICES LTD</span><h1>Marketplace Administration</h1><p>Review seller subscriptions and verify payments before activation.</p></div><div class="actions"><a class="btn" href="marketplace.html">Marketplace</a><button class="btn" id="logoutButton" hidden>Sign Out</button></div></header>
+<header class="top"><div><span>TW&D ENGINEERING CONSULT & SERVICES LTD</span><h1>Marketplace Administration</h1><p>Manage customer accounts, enforce Marketplace rules and verify seller subscriptions.</p></div><div class="actions"><a class="btn" href="marketplace.html">Marketplace</a><button class="btn" id="logoutButton" hidden>Sign Out</button></div></header>
 <section class="login" id="loginPanel"><h2>Administrator sign in</h2><div class="login-grid"><input id="adminEmail" type="email" autocomplete="username" placeholder="Administrator email"><input id="adminPassword" type="password" autocomplete="current-password" placeholder="Administrator password"><button class="btn gold" id="loginButton">Sign In</button></div><p class="note">Access is restricted to the administrator credentials configured in the Marketplace Apps Script project settings.</p><div id="loginStatus" class="statusline" role="status"></div></section>
-<section id="dashboard" hidden><div class="toolbar"><div><strong>Seller subscription approvals</strong><div class="muted">A request stays pending until management independently confirms the full fee has been received.</div></div><div class="actions"><button class="btn gold" id="refreshButton">Refresh Queue</button></div><div class="stats"><span class="stat"><strong id="pendingCount">0</strong> Pending</span><span class="stat"><strong id="approvedCount">0</strong> Approved</span><span class="stat"><strong id="rejectedCount">0</strong> Rejected</span></div></div><div id="queue" class="queue"><div class="empty">Loading subscription records…</div></div></section>
+<section id="dashboard" hidden><div class="toolbar"><div><strong>Seller subscription approvals</strong><div class="muted">A request stays pending until management independently confirms the full fee has been received.</div></div><div class="actions"><button class="btn gold" id="refreshButton">Refresh Queue</button></div><div class="stats"><span class="stat"><strong id="pendingCount">0</strong> Pending</span><span class="stat"><strong id="approvedCount">0</strong> Approved</span><span class="stat"><strong id="rejectedCount">0</strong> Rejected</span></div></div><div id="queue" class="queue"><div class="empty">Loading subscription records…</div></div><section class="toolbar"><div><strong>Customer account moderation</strong><div class="muted">Remove violating accounts from Marketplace access. Records are retained for audit.</div></div><div class="actions"><button class="btn gold" id="refreshAccounts" type="button">Load customer accounts</button></div><div style="width:100%;display:flex;gap:8px;flex-wrap:wrap"><input id="accountSearch" style="flex:1;min-width:180px" type="search" placeholder="Search name, email, phone or account ID"><button id="searchAccounts" class="btn" type="button">Search</button></div><p id="accountStatus" class="statusline" role="status"></p></section><div id="accountQueue" class="queue"></div><div class="toolbar"><button id="previousAccounts" class="btn" disabled type="button">Previous</button><button id="nextAccounts" class="btn" disabled type="button">Next</button></div></section>
 </section></div></main>
 <script>
 const ENDPOINT="https://script.google.com/macros/s/AKfycbzyZ5-txUUqM-O9T0RysHtcTQDfZAz2pgERT3NeKgGSJHnNaql-ZmKmguOYP2TT1IH5/exec";
 const SESSION_KEY="twd_marketplace_admin_session";
 const $=s=>document.querySelector(s), esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let subscriptions=[];
+let subscriptions=[],accounts=[],accountOffset=0,accountTotal=0;
 function token(){return sessionStorage.getItem(SESSION_KEY)||""}
 async function post(data){const r=await fetch(ENDPOINT,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(data),redirect:"follow"});const raw=await r.text();if(raw.trim().startsWith("<"))throw Error("Marketplace backend did not return JSON. The latest Apps Script deployment may not be published yet.");return JSON.parse(raw)}
 function showDashboard(){ $("#loginPanel").hidden=true;$("#dashboard").hidden=false;$("#logoutButton").hidden=false;}
-function showLogin(){ $("#loginPanel").hidden=false;$("#dashboard").hidden=true;$("#logoutButton").hidden=true;}
+function showLogin(){ $("#loginPanel").hidden=false;$("#dashboard").hidden=true;$("#logoutButton").hidden=true;accounts=[];accountOffset=0;accountTotal=0;$("#accountQueue").replaceChildren();$("#accountSearch").value="";$("#accountStatus").textContent="";$("#previousAccounts").disabled=true;$("#nextAccounts").disabled=true;}
 async function login(){const email=$("#adminEmail").value.trim(),password=$("#adminPassword").value;if(!email||!password){$("#loginStatus").textContent="Enter your administrator email and password.";return;}$("#loginButton").disabled=true;$("#loginStatus").textContent="Signing in…";try{const d=await post({action:"admin_login",adminEmail:email,adminPassword:password});if(!d.ok)throw Error(d.message||"Sign in failed.");sessionStorage.setItem(SESSION_KEY,d.adminSessionToken);$("#adminPassword").value="";$("#loginStatus").textContent="";showDashboard();await loadQueue();}catch(e){$("#loginStatus").textContent=e.message||"Administrator sign-in failed.";}finally{$("#loginButton").disabled=false;}}
 function fmt(v){if(!v)return "—";const d=new Date(v);return isNaN(d.getTime())?String(v):d.toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short"});}
 function render(){const pending=subscriptions.filter(x=>!["APPROVED","REJECTED"].includes(String(x.status).toUpperCase()));$("#pendingCount").textContent=pending.length;$("#approvedCount").textContent=subscriptions.filter(x=>String(x.status).toUpperCase()==="APPROVED").length;$("#rejectedCount").textContent=subscriptions.filter(x=>String(x.status).toUpperCase()==="REJECTED").length;
@@ -49,6 +49,56 @@ async function loadQueue(){if(!token()){showLogin();return;}$("#queue").innerHTM
 async function decide(id,decision){const item=subscriptions.find(x=>x.subscriptionId===id);if(!item)return;let notes=$("#note-"+CSS.escape(id))?.value.trim()||"";if(decision==="approve"){const yes=confirm("Confirm that you have independently checked your bank / payment provider and verified receipt of the FULL subscription fee for "+id+". Only confirm if the money is actually received.");if(!yes)return;}else{notes=prompt("Enter the reason for rejecting this subscription:",notes||"Payment could not be verified.");if(notes===null)return;}const buttons=[...$("#queue").querySelectorAll("button")];buttons.forEach(b=>b.disabled=true);try{const d=await post({action:"admin_update_subscription",adminSessionToken:token(),subscriptionId:id,decision,confirmPayment:decision==="approve",adminNotes:notes});if(!d.ok)throw Error(d.message||"Unable to update subscription.");alert(d.message);await loadQueue();}catch(e){alert(e.message||"Subscription update failed.");buttons.forEach(b=>b.disabled=false);}}
 async function logout(){const t=token();try{if(t)await post({action:"admin_logout",adminSessionToken:t});}catch(e){}sessionStorage.removeItem(SESSION_KEY);subscriptions=[];showLogin();$("#queue").innerHTML="";}
 $("#loginButton").onclick=login;$("#adminPassword").addEventListener("keydown",e=>{if(e.key==="Enter")login()});$("#refreshButton").onclick=loadQueue;$("#logoutButton").onclick=logout;
+
+let accountBusy=false;
+async function loadAccounts(offset=0){
+ if(accountBusy||!token())return;
+ accountBusy=true;const auth=token();
+ $("#accountStatus").textContent="Loading customer accounts…";
+ $("#refreshAccounts").disabled=true;$("#searchAccounts").disabled=true;$("#previousAccounts").disabled=true;$("#nextAccounts").disabled=true;
+ $("#accountQueue").querySelectorAll("button").forEach(b=>b.disabled=true);
+ try{
+  const d=await post({action:"admin_accounts",adminSessionToken:auth,query:$("#accountSearch").value.trim(),offset});
+  if(token()!==auth)return;
+  if(!d.ok||!Array.isArray(d.accounts))throw Error(d.message||"Account management backend is not available yet.");
+  accounts=d.accounts;accountOffset=Number(d.offset)||0;accountTotal=Number(d.total)||0;renderAccounts();
+ }catch(e){if(token()===auth){accounts=[];$("#accountQueue").replaceChildren();$("#accountStatus").textContent=e.message||"Unable to load customer accounts.";}}
+ finally{accountBusy=false;$("#refreshAccounts").disabled=false;$("#searchAccounts").disabled=false;}
+}
+function renderAccounts(){
+ $("#accountStatus").textContent=accountTotal+" matching customer account(s).";
+ $("#accountQueue").innerHTML=accounts.map(u=>{
+  const removed=String(u.status).toUpperCase()==="DELETED";
+  return '<article class="sub-card"><div class="sub-head"><div><h3>'+esc(u.fullName||u.businessName||"Customer")+'</h3><div class="muted">'+esc(u.userId)+'</div></div><span class="pill '+(removed?"rejected":"")+'">'+esc(u.status)+'</span></div><div class="details"><div class="detail"><small>Business</small><strong>'+esc(u.businessName||"—")+'</strong></div><div class="detail"><small>Email</small><strong>'+esc(u.email)+'</strong></div><div class="detail"><small>Phone</small><strong>'+esc(u.phone)+'</strong></div></div>'+(removed?'<p class="note">Account access removed. Historical records retained.</p>':'<button class="btn reject" type="button" data-remove-account="'+esc(u.userId)+'">Delete / ban account</button>')+'</article>'
+ }).join("")||'<div class="empty">No matching customer accounts.</div>';
+ $("#accountQueue").querySelectorAll("[data-remove-account]").forEach(b=>b.onclick=()=>removeAccount(b.dataset.removeAccount));
+ $("#previousAccounts").disabled=accountOffset===0;$("#nextAccounts").disabled=accountOffset+50>=accountTotal;
+}
+async function removeAccount(id){
+ if(accountBusy||!token())return;
+ const u=accounts.find(x=>x.userId===id);if(!u)return;
+ const reason=prompt("Explain the Marketplace violation for "+u.fullName+" ("+u.email+"). This reason is recorded in the moderation audit.");
+ if(reason===null)return;
+ if(reason.trim().length<10){alert("Provide a specific violation reason of at least 10 characters.");return}
+ const confirmation=prompt("This will revoke the customer's access, sign out active sessions and hide their listings. Financial and audit records will be retained.\n\nTo confirm, type the exact account ID: "+id);
+ if(confirmation!==id)return;
+ accountBusy=true;const auth=token();
+ $("#accountQueue").querySelectorAll("button").forEach(b=>b.disabled=true);
+ $("#accountStatus").textContent="Removing customer access…";
+ try{
+  const d=await post({action:"admin_remove_account",adminSessionToken:auth,userId:id,confirmUserId:confirmation,reason:reason.trim()});
+  if(token()!==auth)return;
+  if(!d.ok||d.status!=="DELETED"||d.userId!==id)throw Error(d.message||"Server did not confirm account removal.");
+  alert(d.message+"\nListings hidden: "+d.listingsHidden+"\nSessions revoked: "+d.sessionsRevoked);
+ }catch(e){if(token()===auth)alert(e.message||"Removal not confirmed. Reload the account status.");}
+ finally{accountBusy=false;if(token()===auth)await loadAccounts(accountOffset);}
+}
+$("#refreshAccounts").onclick=()=>loadAccounts(0);
+$("#searchAccounts").onclick=()=>loadAccounts(0);
+$("#accountSearch").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();loadAccounts(0)}});
+$("#previousAccounts").onclick=()=>loadAccounts(Math.max(0,accountOffset-50));
+$("#nextAccounts").onclick=()=>loadAccounts(accountOffset+50);
+
 if(token()){showDashboard();loadQueue();}else showLogin();
 </script>
 </body></html>
