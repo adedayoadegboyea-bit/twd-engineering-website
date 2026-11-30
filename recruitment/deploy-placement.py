@@ -14,6 +14,8 @@ from urllib.request import Request, urlopen
 BASE = "71065a2618e110ca2e2ca9ee87db36e2fbe758bf"
 PREVIOUS_PLACEMENT = "a09f8daa59409621bec9ccb7a6c9413f1535769c"
 PREVIOUS_FORM = "86f67b017fba7ba144d472ea9b7e9ffeba4fddf4"
+LETTER_RELEASE = "2d4ebec6cf8c353e60d73ecc97e3f67570f6ff92"
+APPLICATION_BASE = "6444ebaf79eef8297148a09b5468b3853fd7d9eb"
 POST_DISPATCH = "\nfunction doPost(e) {\n  return placementLetterPost_(e) || ContentService.createTextOutput(JSON.stringify({ok:false,message:'Unknown recruitment request.'})).setMimeType(ContentService.MimeType.JSON);\n}\n"
 PUBLIC_DEPLOYMENT = "AKfycby3IUokJR9f7lufO9vXF845KReC2IMdavtdnnrjXDT21lw5pb6y1n641kiAdUO9u8Jqlg"
 
@@ -85,12 +87,19 @@ def run():
     if desired.count(POST_DISPATCH.strip()) != 1:
         raise SystemExit("Unexpected letter POST dispatcher.")
     desired=normalize(desired.replace(POST_DISPATCH.strip(),""))
-    if "function placementLetterPost_(" in live["source"]:
-        if len(existing)==1 and normalize(existing[0]["source"])==form:
-            print("Letter download extension already present.")
+    if "function deliverAptitudeInvitation_(" in live["source"]:
+        if len(existing)==1 and normalize(existing[0]["source"])==form and any(f["name"]=="Application" and normalize(f["source"])==normalize(Path("recruitment/Application.html").read_text(encoding="utf-8")) for f in editor):
+            print("Recruitment application and invitation upgrade already present.")
             return
-        raise SystemExit("Existing letter download extension differs; reconcile before publishing.")
-    if "function downloadPlacementLetter(" in live["source"]:
+        raise SystemExit("Existing recruitment upgrade differs; reconcile before publishing.")
+    already_has_post = "function placementLetterPost_(" in live["source"]
+    if already_has_post:
+        if len(existing)!=1 or normalize(existing[0]["source"])!=form:
+            raise SystemExit("Existing placement form differs; no overwrite performed.")
+        previous=normalize(subprocess.check_output(["git","show",LETTER_RELEASE],text=True))
+        previous=normalize(previous.replace(POST_DISPATCH.strip(),""))
+        live["source"]=apply_delta(normalize(live["source"]),previous,desired)
+    elif "function downloadPlacementLetter(" in live["source"]:
         previous_form=normalize(subprocess.check_output(["git","show",PREVIOUS_FORM],text=True))
         if len(existing)!=1 or normalize(existing[0]["source"])!=previous_form:
             raise SystemExit("Existing placement form differs; no overwrite performed.")
@@ -109,7 +118,10 @@ def run():
     posts=[(f,m) for f in editor if f["type"]=="SERVER_JS" for m in re.finditer(post_pattern,f["source"])]
     if len(posts)>1:
         raise SystemExit("Multiple POST entry points; no live change made.")
-    if posts:
+    if already_has_post:
+        if not posts:
+            raise SystemExit("Existing letter POST route is missing.")
+    elif posts:
         f,m=posts[0]
         guard="\n  var twdLetterResponse = placementLetterPost_("+m.group(1)+"); if (twdLetterResponse) return twdLetterResponse;\n"
         f["source"]=f["source"][:m.end()]+guard+f["source"][m.end():]
@@ -118,6 +130,14 @@ def run():
         if any(re.search(r"\bdoPost\s*[(=]",f["source"]) for f in editor if f["type"]=="SERVER_JS"):
             raise SystemExit("Unrecognised POST entry point; no live change made.")
         live["source"]+=POST_DISPATCH
+    application=[f for f in editor if f["name"]=="Application" and f["type"]=="HTML"]
+    if len(application)!=1:
+        raise SystemExit("Existing Application template could not be identified.")
+    new_application=normalize(Path("recruitment/Application.html").read_text(encoding="utf-8"))
+    old_application=normalize(subprocess.check_output(["git","show",APPLICATION_BASE],text=True))
+    if normalize(application[0]["source"]) not in (old_application,new_application):
+        raise SystemExit("Live Application template differs from the verified archive. Reconcile before replacing it.")
+    application[0]["source"]=new_application
     with tempfile.TemporaryDirectory() as td:
         for i,f in enumerate(editor):
             if f["type"]=="SERVER_JS":

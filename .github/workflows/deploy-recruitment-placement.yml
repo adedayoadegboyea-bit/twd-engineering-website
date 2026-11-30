@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'recruitment/Code.gs'
+      - 'recruitment/Application.html'
       - 'recruitment/Placement.html'
       - 'recruitment/deploy-placement.py'
       - 'tests/recruitment-placement.test.mjs'

@@ -61,3 +61,28 @@ test('dedicated website download page posts secrets rather than redirecting to a
  const careers=await readFile(new URL('../careers.html',import.meta.url),'utf8');
  assert(careers.includes('href="placement-letter.html">Download approved placement letter'));
 });
+
+test('aptitude invitation retries automatically with unchanged credentials',()=>{
+ const sourceProps=new Map(),v=Array(32).fill('');
+ v[0]='TWD-TEST-001';v[2]='Test Applicant';v[3]='test@example.test';v[5]='SIWES / Industrial Training Placement';v[13]='Approved';
+ const sheet={getLastRow:()=>2,getRange:(r,c,n=1,m=1)=>({getValues:()=>[v.slice(c-1,c-1+m)],setValues:rows=>rows[0].forEach((x,i)=>v[c-1+i]=x),setValue:x=>{v[c-1]=x},clearContent:()=>{v[c-1]=''},getSheet:()=>sheet,getRow:()=>r})};
+ const row=sheet.getRange(2,1,1,32);
+ const local=vm.createContext({console,PropertiesService:{getScriptProperties:()=>({getProperty:k=>sourceProps.get(k)||null,setProperty:(k,val)=>sourceProps.set(k,val),deleteProperty:k=>sourceProps.delete(k)})},Utilities:{getUuid:()=>'test-uuid',computeHmacSha256Signature:()=>Array(32).fill(7),base64EncodeWebSafe:()=>'stableTestCredential0123456789',computeDigest:()=>Array(32).fill(3),DigestAlgorithm:{SHA_256:'sha'},Charset:{UTF_8:'utf8'}},SpreadsheetApp:{flush(){}},LockService:{getScriptLock:()=>({tryLock:()=>true,releaseLock(){}})}});
+ vm.runInContext(source,local);
+ let fail=true,emails=[];local.sendTransactionalEmail_=(to,subject,body)=>{emails.push(body);if(fail)throw Error('Temporary mail outage');return true};
+ assert.match(local.approveApplicantForAptitude_(row),/retry automatically/);
+ assert.equal(v[31],'PENDING');assert.equal(local.processAptitudeInvitationQueue_(sheet,3),0);
+ const hash=v[29];sourceProps.set(local.aptitudeRetryKey_(v[0]),JSON.stringify({attempts:1,next:0}));fail=false;
+ assert.equal(local.processAptitudeInvitationQueue_(sheet,3),1);
+ assert.equal(v[31],'SENT');assert.equal(v[29],hash);assert.equal(emails[0],emails[1]);
+ assert.equal(local.processAptitudeInvitationQueue_(sheet,3),0);
+ v[13]='Not Selected';v[31]='PENDING';assert.equal(local.processAptitudeInvitationQueue_(sheet,3),0);
+ assert.equal(emails.length,2);
+});
+test('main application dropdown routes placement applicants to placement submission',async()=>{
+ const html=await readFile(new URL('../recruitment/Application.html',import.meta.url),'utf8');
+ assert(html.includes('value="NYSC Corps Member Placement"'));
+ assert(html.includes('value="SIWES / Industrial Training Placement"'));
+ assert(html.includes('runner.submitPlacementApplication(data)'));
+ assert(html.includes('runner.submitApplication(data)'));
+});

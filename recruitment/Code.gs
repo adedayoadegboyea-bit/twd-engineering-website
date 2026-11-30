@@ -518,8 +518,9 @@ function processRecruitmentEmailQueue() {
       Utilities.sleep(500);
     }
 
+    const aptitudeJobs=processAptitudeInvitationQueue_(sheet,3);
     const placementJobs=processPlacementQueue_(sheet,2);
-    return 'Processed ' + processed + ' recruitment email job(s); placement links: '+placementJobs+'.';
+    return 'Processed '+processed+' receipt jobs; aptitude invitations: '+aptitudeJobs+'; placement links: '+placementJobs+'.';
   } finally {
     lock.releaseLock();
   }
@@ -594,7 +595,7 @@ function sendStatusEmail(row) {
     const lock=LockService.getScriptLock();lock.waitLock(10000);
     try{return issuePlacementLetterLink_(row);}finally{lock.releaseLock();}
   }
-  if(status==='Successful' || status==='Approved') return approveApplicantForAptitude_(row);
+  if(aptitudeApprovalStatus_(status)) return approveApplicantForAptitude_(row);
 
   let subject='TW&D application update — '+status;
   let body='<p>Dear '+escapeHtml_(name||'Applicant')+',</p><p>Your application with <b>'+CONFIG.COMPANY_NAME+'</b> has been updated.</p><p><b>Application Reference:</b> '+escapeHtml_(id)+'</p><p><b>Position:</b> '+escapeHtml_(position)+'</p><p><b>Status:</b> '+escapeHtml_(status)+'</p>';
@@ -606,39 +607,68 @@ function sendStatusEmail(row) {
   return 'Status email sent successfully to '+email;
 }
 
+function aptitudeApprovalStatus_(status){
+  return ['successful','approved','aptitude approved'].includes(String(status||'').trim().toLowerCase());
+}
+function aptitudeRetryKey_(id){return 'APTITUDE_RETRY_'+String(id);}
+function aptitudeInvitationPassword_(id){
+  const props=PropertiesService.getScriptProperties();
+  let key=props.getProperty('APTITUDE_INVITATION_SECRET_V1');
+  if(!key){key=Utilities.getUuid()+Utilities.getUuid()+Utilities.getUuid();props.setProperty('APTITUDE_INVITATION_SECRET_V1',key);}
+  return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(String(id),key)).replace(/=+$/,'').slice(0,20);
+}
 function approveApplicantForAptitude_(row) {
-  const values=row.getValues()[0], sheet=row.getSheet(), rowNumber=row.getRow();
-  const id=String(values[0]), name=String(values[2]||'Applicant'), email=String(values[3]||'').trim(), position=String(values[5]||'');
-  if(String(values[31]||'').trim()==='SENT') return 'Aptitude approval email has already been sent for '+id+'.';
-
-  const username=values[28]?String(values[28]):generateAptitudeUsername_(id);
-  const password=generateAptitudePassword_();
-  const passwordHash=hashAptitudePassword_(password);
-  const testUrl=getAptitudeTestUrl_();
-  sheet.getRange(rowNumber,29,1,4).setValues([[username,passwordHash,testUrl,'PENDING']]);
-  SpreadsheetApp.flush();
-
-  const html='<h2>TW&D Engineering Consult &amp; Services Ltd — Aptitude Test Invitation</h2>'+
-    '<p>Dear '+escapeHtml_(name)+',</p>'+
-    '<p>Your application for <b>'+escapeHtml_(position)+'</b> has been approved for the next stage of the recruitment process.</p>'+
-    '<p>Please use the credentials below to access your aptitude test:</p>'+
-    '<div style="background:#f4f7fb;padding:18px;border-left:4px solid #f7bd18">'+
-    '<p><b>Application Reference:</b> '+escapeHtml_(id)+'</p>'+
-    '<p><b>Username:</b> '+escapeHtml_(username)+'</p>'+
-    '<p><b>Temporary Password:</b> '+escapeHtml_(password)+'</p>'+
-    '<p><b>Test Link:</b> <a href="'+testUrl+'">'+testUrl+'</a></p></div>'+
-    '<h3>Test Instructions</h3><ul><li>50 position-related multiple-choice questions.</li><li>Time allowed: 1 hour.</li><li>The test submits automatically when the 1-hour period expires.</li><li>Only one submission is permitted.</li><li>Your score and AI assessment will be reviewed by TW&D management.</li></ul>'+
-    '<p>Please keep these login details private.</p><p>Regards,<br><b>'+CONFIG.COMPANY_NAME+'</b></p>';
-
+  const lock=LockService.getScriptLock();
+  if(!lock.tryLock(10000))return 'Approval saved. Aptitude invitation is queued for automatic delivery.';
+  try{return deliverAptitudeInvitation_(row);}
+  finally{lock.releaseLock();}
+}
+// Called with script lock held. A retry uses the same private credentials,
+// even when the mail provider accepted a message but the response was lost.
+function deliverAptitudeInvitation_(row) {
+  const values=row.getValues()[0],sheet=row.getSheet(),rowNumber=row.getRow();
+  const id=String(values[0]||'').trim(),name=String(values[2]||'Applicant'),email=String(values[3]||'').trim(),position=String(values[5]||'');
+  if(!aptitudeApprovalStatus_(values[13]))return 'Application is not approved for aptitude.';
+  if(!id||!email||!position)return 'Incomplete application; correct the recruitment record.';
+  if(String(values[31]||'').trim().toUpperCase()==='SENT')return 'Aptitude invitation already sent.';
+  // An existing test must not be reset or its credentials replaced.
+  if(/SUBMITTED|COMPLETED|APPROVED|REJECTED/i.test(String(values[19]||'')))return 'Aptitude assessment already completed or under review.';
+  const props=PropertiesService.getScriptProperties(),retryKey=aptitudeRetryKey_(id);
+  let retry={attempts:0,next:0};
+  try{retry=JSON.parse(props.getProperty(retryKey)||'{"attempts":0,"next":0}');}catch(ignore){}
+  if(Number(retry.next||0)>Date.now())return 'Invitation queued for automatic retry.';
   try{
-    sendTransactionalEmail_(email,'Aptitude Test Approved — Your TW&D Test Login',html);
+    const username=values[28]?String(values[28]):generateAptitudeUsername_(id);
+    const password=aptitudeInvitationPassword_(id),hash=hashAptitudePassword_(password),testUrl=getAptitudeTestUrl_();
+    sheet.getRange(rowNumber,29,1,4).setValues([[username,hash,testUrl,'PENDING']]);
+    SpreadsheetApp.flush();
+    const html='<div style="font-family:Arial,sans-serif;max-width:620px;margin:auto;color:#173451"><div style="background:#08294f;color:#fff;padding:20px;border-bottom:4px solid #c39b3c"><b>TW&amp;D ENGINEERING CONSULT &amp; SERVICES LTD</b><h2>Aptitude test invitation</h2></div><p>Dear '+escapeHtml_(name)+',</p><p>Your application for <b>'+escapeHtml_(position)+'</b> has been approved for the aptitude assessment.</p><div style="background:#f3f6fa;padding:16px"><p><b>Application reference:</b> '+escapeHtml_(id)+'</p><p><b>Username:</b> '+escapeHtml_(username)+'</p><p><b>Temporary password:</b> '+escapeHtml_(password)+'</p><p><a href="'+escapeHtml_(testUrl)+'" style="background:#07539c;color:#fff;padding:12px;text-decoration:none;display:inline-block">Open your aptitude test</a></p><p>'+escapeHtml_(testUrl)+'</p></div><p>50 questions · 1 hour · one submission. Keep your login details private.</p><p>Regards,<br>TW&amp;D Recruitment</p></div>';
+    sendTransactionalEmail_(email,'TW&D Aptitude Test — Approved Invitation',html);
     sheet.getRange(rowNumber,32).setValue('SENT');
-    return 'Approval email with aptitude login details sent successfully to '+email;
+    props.deleteProperty(retryKey);
+    if(/^Aptitude (approval|invitation) email failed:/i.test(String(values[25]||'')))sheet.getRange(rowNumber,26).clearContent();
+    return 'Aptitude invitation sent to the registered email.';
   }catch(err){
+    const attempts=Math.max(0,Number(retry.attempts)||0)+1;
+    const delay=Math.min(60,Math.pow(2,Math.min(attempts,5)));
+    props.setProperty(retryKey,JSON.stringify({attempts,next:Date.now()+delay*60000}));
     sheet.getRange(rowNumber,32).setValue('PENDING');
-    sheet.getRange(rowNumber,26).setValue(('Aptitude approval email failed: '+(err.message||String(err))).slice(0,1000));
-    throw err;
+    sheet.getRange(rowNumber,26).setValue(('Aptitude invitation email failed: '+String(err.message||err)).slice(0,900));
+    return 'Approval saved. Invitation delivery will retry automatically.';
   }
+}
+function processAptitudeInvitationQueue_(sheet,limit){
+  if(!sheet||sheet.getLastRow()<2)return 0;
+  const rows=sheet.getRange(2,1,sheet.getLastRow()-1,HEADERS.length).getValues(),props=PropertiesService.getScriptProperties();
+  let count=0;
+  for(let i=0;i<rows.length&&count<limit;i++){
+    const v=rows[i],id=String(v[0]||'').trim();
+    if(!id||!v[2]||!v[3]||!v[5]||!aptitudeApprovalStatus_(v[13])||String(v[31]||'').trim().toUpperCase()==='SENT'||/SUBMITTED|COMPLETED|APPROVED|REJECTED/i.test(String(v[19]||'')))continue;
+    let next=0;try{next=Number(JSON.parse(props.getProperty(aptitudeRetryKey_(id))||'{}').next)||0;}catch(ignore){}
+    if(next>Date.now())continue;
+    deliverAptitudeInvitation_(sheet.getRange(i+2,1,1,HEADERS.length));count++;
+  }
+  return count;
 }
 
 function generateAptitudeUsername_(applicationId){
@@ -654,11 +684,7 @@ function hashAptitudePassword_(password){
   return bytes.map(function(b){const v=(b<0?b+256:b).toString(16);return v.length===1?'0'+v:v;}).join('');
 }
 function getAptitudeTestUrl_(){
-  const configured=String(PropertiesService.getScriptProperties().getProperty('APTITUDE_TEST_URL')||'').trim();
-  if(configured) return configured;
-  const base=String(ScriptApp.getService().getUrl()||'').trim();
-  if(!base) throw new Error('Aptitude test URL is not configured. Set Script Property APTITUDE_TEST_URL.');
-  return base+'?page=aptitude';
+  return 'https://script.google.com/macros/s/AKfycby3IUokJR9f7lufO9vXF845KReC2IMdavtdnnrjXDT21lw5pb6y1n641kiAdUO9u8Jqlg/exec?page=aptitude';
 }
 function resendAptitudeApprovalForRow(rowNumber){
   rowNumber=Number(rowNumber);
@@ -666,8 +692,8 @@ function resendAptitudeApprovalForRow(rowNumber){
   const sheet=getApplicationsSheet_(SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('SHEET_ID')));
   if(rowNumber>sheet.getLastRow()) throw new Error('That row does not exist.');
   const status=String(sheet.getRange(rowNumber,14).getValue()||'').trim();
-  if(status!=='Successful'&&status!=='Approved') throw new Error('Only an approved applicant can receive aptitude-test credentials.');
-  sheet.getRange(rowNumber,32).setValue('PENDING');
+  if(!aptitudeApprovalStatus_(status)) throw new Error('Only an approved applicant can receive aptitude-test credentials.');
+  // Compatibility with the old dashboard: never reset delivered credentials.
   return approveApplicantForAptitude_(sheet.getRange(rowNumber,1,1,HEADERS.length));
 }
 
@@ -1124,7 +1150,7 @@ function startAptitudeTest(applicationId, position, email) {
   let approved=false, approvedPosition=position, approvedEmail=email;
   for(let r=1;r<appData.length;r++) if(String(appData[r][0])===String(applicationId)){
     const status=String(appData[r][13]||'').trim();
-    if(status!=='Successful'&&status!=='Approved') throw new Error('Your application has not yet been approved for the aptitude test.');
+    if(!aptitudeApprovalStatus_(status)) throw new Error('Your application has not yet been approved for the aptitude test.');
     approved=true; approvedPosition=String(appData[r][5]||position); approvedEmail=String(appData[r][3]||email); break;
   }
   if(!approved) throw new Error('Approved application record not found.');
@@ -1166,7 +1192,7 @@ function loginAptitude(username,password){
     const row=data[r];
     if(String(row[28]||'').trim()!==username) continue;
     const status=String(row[13]||'').trim();
-    if(status!=='Successful'&&status!=='Approved') throw new Error('This application is not approved for the aptitude test.');
+    if(!aptitudeApprovalStatus_(status)) throw new Error('This application is not approved for the aptitude test.');
     if(hashAptitudePassword_(password)!==String(row[29]||'').trim()) throw new Error('Invalid aptitude-test username or password.');
     return startAptitudeTest(row[0],row[5],row[3]);
   }
