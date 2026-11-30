@@ -55,6 +55,7 @@ const VALID_STATUSES = [
  */
 function doGet(e) {
   const page = e && e.parameter && String(e.parameter.page || '').toLowerCase();
+  if (page === 'placement') return HtmlService.createHtmlOutputFromFile('Placement').setTitle('TW&D NYSC & SIWES Placement').setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
   const file = page === 'aptitude' ? 'Aptitude' : 'Application';
   return HtmlService.createHtmlOutputFromFile(file)
     .setTitle(page === 'aptitude' ? CONFIG.COMPANY_NAME + ' Aptitude Test' : CONFIG.COMPANY_NAME + ' Careers')
@@ -229,6 +230,9 @@ function submitApplication(data) {
     throw new Error('No application data was received.');
   }
 
+  const placement = data.placement ? validatePlacement_(data.placement) : null;
+  if (placement) data.position = placement.program === 'NYSC' ? 'NYSC Corps Member Placement' : 'SIWES / Industrial Training Placement';
+  if (!placement && isPlacementPosition_(data.position)) throw new Error('Please use the dedicated NYSC / SIWES placement application.');
   const required = ['name', 'email', 'phone', 'position', 'location', 'qualifications', 'experience', 'letter'];
 
   required.forEach(function(field) {
@@ -303,9 +307,17 @@ function submitApplication(data) {
 
   while (row.length < HEADERS.length) row.push('');
 
-  const applicationRowNumber = sheet.getLastRow() + 1;
-  sheet.getRange(applicationRowNumber, 1, 1, HEADERS.length).setValues([row]);
-  SpreadsheetApp.flush();
+  const submitLock=LockService.getScriptLock();submitLock.waitLock(10000);
+  let applicationRowNumber;
+  try {
+    applicationRowNumber=sheet.getLastRow()+1;
+    sheet.getRange(applicationRowNumber,1,1,HEADERS.length).setValues([row.map(recruitmentCell_)]);
+    if(placement){
+      placementSheet_(sheet.getParent()).appendRow([id,JSON.stringify(placement),'','','','']);
+      sheet.getRange(applicationRowNumber,14).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(VALID_STATUSES.concat(['Approved','Placement Approved']),true).setAllowInvalid(false).build());
+    }
+    SpreadsheetApp.flush();
+  }finally{submitLock.releaseLock();}
 
   // Process uploaded files after the application record is safely written.
   // File failures are recorded in the spreadsheet instead of cancelling the application.
@@ -386,7 +398,6 @@ function submitApplication(data) {
     applicantEmailSent: applicantEmailSent,
     managementEmailSent: managementEmailSent,
     emailQueued: emailErrors.length > 0,
-    spreadsheetUrl: ssUrl,
     message: 'Application submitted successfully. Your reference is ' + id +
       '. Confirmation email: ' + (applicantEmailSent ? 'sent.' : 'pending.') +
       ' Your application has been recorded for management review.'
@@ -506,7 +517,8 @@ function processRecruitmentEmailQueue() {
       Utilities.sleep(500);
     }
 
-    return 'Processed ' + processed + ' recruitment email job(s).';
+    const placementJobs=processPlacementQueue_(sheet,2);
+    return 'Processed ' + processed + ' recruitment email job(s); placement links: '+placementJobs+'.';
   } finally {
     lock.releaseLock();
   }
@@ -576,6 +588,11 @@ function sendStatusEmail(row) {
   if(!email) throw new Error('This application does not contain an applicant email address.');
   if(!status) throw new Error('This application does not contain a status.');
 
+  if(status==='Placement Approved'){
+    if(!isPlacementPosition_(position)) throw new Error('Placement approval is only for NYSC/SIWES applications.');
+    const lock=LockService.getScriptLock();lock.waitLock(10000);
+    try{return issuePlacementLetterLink_(row);}finally{lock.releaseLock();}
+  }
   if(status==='Successful' || status==='Approved') return approveApplicantForAptitude_(row);
 
   let subject='TW&D application update — '+status;
@@ -1340,4 +1357,98 @@ function sendTransactionalEmail_(to,subject,htmlBody) {
       (e.message || String(e))
     );
   }
+}
+
+/** Dedicated placement workflow. Approval is an explicit management-only spreadsheet status.
+ * Public RPCs submit data or download an already approved, email-authenticated letter.
+ * No browser RPC changes approval. Applicant-entered data is frozen at submission.
+ */
+const PLACEMENT_SHEET='NYSC and SIWES Placements';
+const PLACEMENT_HEADERS=['Application ID','Placement Details JSON','Letter Reference','Issued At','Download Code Hash','Letter Email Status'];
+function recruitmentCell_(value){return typeof value==='string'&&/^[=+\-@\t\r]/.test(value)?"'"+value:value;}
+function isPlacementPosition_(v){return ['NYSC Corps Member Placement','SIWES / Industrial Training Placement'].includes(String(v||''));}
+function placementText_(v,name,max=160){const t=String(v||'').trim();if(!t||t.length>max||/[\u0000-\u001f\u007f]/.test(t))throw new Error('Please enter a valid '+name+'.');return t;}
+function placementDate_(v,name){const t=String(v||'');if(!/^\d{4}-\d{2}-\d{2}$/.test(t))throw new Error('Enter '+name+'.');const d=new Date(t+'T00:00:00Z');if(isNaN(d.getTime())||d.toISOString().slice(0,10)!==t)throw new Error('Invalid '+name+'.');return t;}
+function validatePlacement_(p){
+ const program=String(p.program||'');
+ if(!['NYSC','SIWES'].includes(program))throw new Error('Choose NYSC or SIWES.');
+ const start=placementDate_(p.start,'proposed start date'),end=placementDate_(p.end,'proposed end date');
+ if(end<=start)throw new Error('The end date must follow the start date.');
+ if((Date.parse(end)-Date.parse(start))/86400000>550)throw new Error('Placement period must not exceed 18 months.');
+ return {program,institution:placementText_(p.institution,program==='NYSC'?'institution of graduation':'school'),course:placementText_(p.course,'course / discipline'),registration:placementText_(p.registration,program==='NYSC'?'NYSC state code / call-up number':'matriculation number',100),start,end,recipient:placementText_(p.recipient,'letter addressee',180),address:placementText_(p.address,'recipient address',240)};
+}
+function placementSheet_(ss){
+ let sh=ss.getSheetByName(PLACEMENT_SHEET);
+ if(!sh){sh=ss.insertSheet(PLACEMENT_SHEET);sh.appendRow(PLACEMENT_HEADERS);sh.setFrozenRows(1);}
+ const head=sh.getRange(1,1,1,PLACEMENT_HEADERS.length).getValues()[0];
+ if(PLACEMENT_HEADERS.some((h,i)=>head[i]!==h))throw new Error('Placement sheet headers differ; contact management.');
+ return sh;
+}
+function placementRecord_(ss,id){
+ const sh=ss.getSheetByName(PLACEMENT_SHEET);
+ if(!sh||sh.getLastRow()<2)return null;
+ const v=sh.getDataRange().getValues();
+ for(let i=1;i<v.length;i++)if(String(v[i][0])===String(id))return {sheet:sh,row:i+1,values:v[i],details:JSON.parse(String(v[i][1]))};
+ return null;
+}
+function submitPlacementApplication(data){
+ if(!data||typeof data!=='object')throw new Error('No placement application received.');
+ const p=validatePlacement_(data);
+ const name=placementText_(data.name,'full legal name',150),email=placementText_(data.email,'email',180),phone=placementText_(data.phone,'phone number',40);
+ const letter=String(data.letter||'').trim();if(letter.length<10||letter.length>4000)throw new Error('Provide a brief application statement (10–4000 characters).');
+ if(!data.consent)throw new Error('Please confirm your details and consent to recruitment processing.');
+ const fileCheck=f=>{if(!f)return null;if(typeof f.base64!=='string'||f.base64.length>7*1024*1024||!/\.(pdf|doc|docx|jpg|jpeg|png)$/i.test(String(f.name||'')))throw new Error('Supporting files must be PDF, DOC, DOCX, JPG or PNG and no larger than 5 MB.');return {name:placementText_(f.name,'file name',180),mimeType:String(f.mimeType||'application/octet-stream'),base64:f.base64};};
+ return submitApplication({name,email,phone,position:p.program==='NYSC'?'NYSC Corps Member Placement':'SIWES / Industrial Training Placement',location:placementText_(data.location,'current location'),qualifications:p.institution+' | '+p.course,experience:'Proposed placement: '+p.start+' to '+p.end+' | Addressee: '+p.recipient+' | Address: '+p.address,registration:p.registration,letter,cv:fileCheck(data.cv),supporting:fileCheck(data.supporting),placement:p});
+}
+function placementHash_(code){return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,'TW&D-placement-v1|'+String(code),Utilities.Charset.UTF_8).map(b=>('0'+((b+256)%256).toString(16)).slice(-2)).join('');}
+function issuePlacementLetterLink_(row){
+ const v=row.getValues()[0],id=String(v[0]||''),status=String(v[13]||'').trim();
+ if(status!=='Placement Approved'||!isPlacementPosition_(v[5]))throw new Error('Final placement approval is required.');
+ const record=placementRecord_(row.getSheet().getParent(),id);
+ if(!record)throw new Error('Placement information is missing.');
+ if(String(record.values[5])==='SENT'&&record.values[4])return 'Placement letter access already issued.';
+ const reference=String(record.values[2]||('TWD-PL-'+Utilities.getUuid().slice(0,12).toUpperCase()));
+ const issued=record.values[3]||new Date();
+ const code=Utilities.getUuid().replace(/-/g,'')+Utilities.getUuid().replace(/-/g,'');
+ record.sheet.getRange(record.row,3,1,4).setValues([[reference,issued,placementHash_(code),'PENDING']]);
+ SpreadsheetApp.flush();
+ const portal=ScriptApp.getService().getUrl()+'?page=placement';
+ sendTransactionalEmail_(String(v[3]),'TW&D Placement Approved — Download your official letter',
+ '<p>Dear '+escapeHtml_(v[2])+',</p><p>Your '+escapeHtml_(record.details.program)+' placement has received final approval from TW&amp;D management.</p><p>Download your personalised PDF placement acceptance/reference letter from <a href="'+escapeHtml_(portal)+'">the placement portal</a>.</p><p><b>Application reference:</b> '+escapeHtml_(id)+'<br><b>Private download code:</b> '+escapeHtml_(code)+'</p><p>Keep the code private. It is issued only to the email address recorded on your application.</p><p>Regards,<br>'+escapeHtml_(CONFIG.COMPANY_NAME)+'</p>');
+ record.sheet.getRange(record.row,6).setValue('SENT');
+ return 'Placement letter access sent to the applicant.';
+}
+function processPlacementQueue_(sheet,limit){
+ const sh=sheet.getParent().getSheetByName(PLACEMENT_SHEET);
+ if(!sh||sh.getLastRow()<2||sheet.getLastRow()<2)return 0;
+ const pending=new Set(sh.getDataRange().getValues().slice(1).filter(v=>String(v[5])!=='SENT').map(v=>String(v[0])));
+ let count=0,rows=sheet.getRange(2,1,sheet.getLastRow()-1,HEADERS.length).getValues();
+ for(let i=0;i<rows.length&&count<limit;i++)if(pending.has(String(rows[i][0]))&&String(rows[i][13]).trim()==='Placement Approved'&&isPlacementPosition_(rows[i][5])){
+  try{issuePlacementLetterLink_(sheet.getRange(i+2,1,1,HEADERS.length));}catch(e){console.warn('Placement letter email pending: '+String(e.message||e).slice(0,240));}
+  count++;
+ }
+ return count;
+}
+function placementLetterHtml_(v,record,signatureData){
+ const p=record.details,esc=escapeHtml_,date=Utilities.formatDate(new Date(record.values[3]),CONFIG.TIMEZONE,'dd MMMM yyyy');
+ const dates=x=>Utilities.formatDate(new Date(x+'T12:00:00Z'),CONFIG.TIMEZONE,'dd MMMM yyyy');
+ const title=p.program==='NYSC'?'NYSC PLACEMENT ACCEPTANCE / REFERENCE LETTER':'SIWES / INDUSTRIAL TRAINING ACCEPTANCE / REFERENCE LETTER';
+ const program=p.program==='NYSC'?'National Youth Service Corps (NYSC) placement':'Students Industrial Work Experience Scheme (SIWES) / Industrial Training placement';
+ const signature=signatureData?'<img alt="Authorised CEO signature" src="'+signatureData+'" style="height:48px;max-width:180px;object-fit:contain">':'<div style="font-style:italic;color:#153454">/s/ Engr. Adedayo Abiola Adegboye</div><div style="font-size:9pt;color:#536579">Electronically issued under management approval</div>';
+ return '<html><head><meta charset="UTF-8"><style>@page{size:A4;margin:19mm}body{font-family:Arial,sans-serif;color:#172b41;font-size:11pt;line-height:1.55}h1{font-size:19pt;color:#092b57;margin:0}h2{font-size:12pt;line-height:1.3;margin:20px 0 12px}p{margin:10px 0}.header{border-bottom:3px solid #b78b2d;padding-bottom:11px;margin-bottom:20px}.meta{font-size:9pt;color:#47617a}.sign{margin-top:22px}.foot{font-size:9pt;border-top:1px solid #b78b2d;margin-top:22px;padding-top:7px}</style></head><body><div class="header"><h1>TW&amp;D ENGINEERING CONSULT &amp; SERVICES LTD</h1><div class="meta">RC 1730471 · Ibadan, Oyo State, Nigeria<br>+234 803 577 4420 · contacts@twdengineeringconsult.com<br>twdengineeringconsult.com</div></div><p class="meta">Reference: '+esc(record.values[2])+'<br>Date: '+esc(date)+'</p><p>'+esc(p.recipient)+'<br>'+esc(p.address)+'</p><p>Dear Sir/Madam,</p><h2>'+esc(title)+'</h2><p>We confirm that <strong>'+esc(v[2])+'</strong>, of <strong>'+esc(p.institution)+'</strong>, studying / qualified in '+esc(p.course)+', with '+(p.program==='NYSC'?'NYSC state code / call-up number':'matriculation number')+' <strong>'+esc(p.registration)+'</strong>, has been approved for '+esc(program)+' with TW&amp;D Engineering Consult &amp; Services Ltd.</p><p>The approved placement is scheduled from <strong>'+esc(dates(p.start))+'</strong> to <strong>'+esc(dates(p.end))+'</strong>, subject to applicable NYSC or institutional requirements, reporting instructions and company policies.</p><p>This letter is issued to confirm placement acceptance for the stated programme. It does not certify completion, professional registration, academic performance or employment beyond the approved placement.</p><p>Please contact our office if further verification is required.</p><p>Yours faithfully,<br>For: <strong>TW&amp;D Engineering Consult &amp; Services Ltd</strong></p><div class="sign">'+signature+'<br><strong>Engr. Adedayo Abiola Adegboye</strong><br>Chief Executive Officer</div><div class="foot">Application reference: '+esc(v[0])+' · Official placement correspondence</div></body></html>';
+}
+function downloadPlacementLetter(applicationId,code){
+ const id=String(applicationId||'').trim(),secret=String(code||'').trim();
+ if(!/^TWD-[\w-]{10,60}$/.test(id)||!/^[a-fA-F0-9]{64}$/.test(secret))throw new Error('Invalid application reference or private code.');
+ const ss=getRecruitmentSpreadsheet_(),sheet=ss.getSheetByName(CONFIG.SHEET_NAME),record=placementRecord_(ss,id);
+ if(!sheet||!record||String(record.values[5])!=='SENT'||placementHash_(secret)!==String(record.values[4]))throw new Error('Approved letter access not found. Check your reference and private code.');
+ const v=sheet.getDataRange().getValues().slice(1).find(r=>String(r[0])===id);
+ if(!v||String(v[13]).trim()!=='Placement Approved'||!isPlacementPosition_(v[5]))throw new Error('This placement is not currently approved.');
+ // A handwritten signature, if configured by the CEO, stays in private Drive; never in the public repository.
+ let signatureData='';
+ const signatureId=PropertiesService.getScriptProperties().getProperty('PLACEMENT_CEO_SIGNATURE_FILE_ID');
+ if(signatureId){const blob=DriveApp.getFileById(signatureId).getBlob(),mime=blob.getContentType(),bytes=blob.getBytes();if(!/^image\/(png|jpeg)$/.test(mime)||bytes.length>300000)throw new Error('The configured CEO signature must be a PNG/JPEG under 300 KB. Contact management.');signatureData='data:'+mime+';base64,'+Utilities.base64Encode(bytes);}
+ const name=String(record.values[2])+'.pdf',pdf=Utilities.newBlob(placementLetterHtml_(v,record,signatureData),'text/html','placement.html').getAs('application/pdf').setName(name),bytes=pdf.getBytes();
+ if(bytes.length<100||String.fromCharCode.apply(null,bytes.slice(0,5))!=='%PDF-')throw new Error('PDF conversion did not complete. Please retry or contact recruitment.');
+ return {ok:true,fileName:name,mimeType:'application/pdf',base64:Utilities.base64Encode(bytes)};
 }
