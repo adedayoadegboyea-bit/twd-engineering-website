@@ -164,15 +164,10 @@ form.addEventListener("submit", async event => {
   }
 
   const files = [...form.photos.files];
-  const MAX = 5 * 1024 * 1024;
-  const MAX_TOTAL = 15 * 1024 * 1024;
-
-  if (!files.length) { statusBox.textContent = "Please select at least one photo or advertisement video."; return; }
-  const allowedTypes = ["image/jpeg","image/png","image/webp","video/mp4","video/webm","video/quicktime"];
-  const invalid = files.find(file => !allowedTypes.includes(file.type));
-  if (invalid) { statusBox.textContent = "Only JPG, PNG, WEBP, MP4, WEBM or MOV videos are allowed."; return; }
-  if (files.some(file => file.size > MAX)) { statusBox.textContent = "Each photo or video must be 5 MB or smaller."; return; }
-  if (files.reduce((sum,file) => sum + file.size, 0) > MAX_TOTAL) { statusBox.textContent = "Please keep all photos and videos together below 15 MB."; return; }
+  if (!files.length) { statusBox.textContent = "Please select at least one listing attachment."; return; }
+  if (files.some(file => file.size === 0)) { statusBox.textContent = "Please remove empty files before submitting."; return; }
+  if (listingSubmitButton.disabled) return;
+  listingSubmitButton.disabled = true;
   statusBox.textContent = "Creating your listing…";
   try {
     const payload = {}; new FormData(form).forEach((value,key) => { if (key !== "photos") payload[key] = value; }); payload.sessionToken = sessionToken;
@@ -181,8 +176,8 @@ form.addEventListener("submit", async event => {
     if (!startData.ok) throw new Error(startData.message || "Could not create the listing.");
     for (let i=0;i<files.length;i++) {
       const file=files[i]; statusBox.textContent="Uploading file "+(i+1)+" of "+files.length+" — "+file.name;
-      const uploadResponse=await fetch(ENDPOINT,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"upload_listing_photo",sessionToken,listingId:startData.listingId,photo:{name:file.name,type:file.type,size:file.size,data:await toBase64(file)}})});
-      const uploadData=await uploadResponse.json(); if (!uploadData.ok) throw new Error(uploadData.message || ("Upload failed for "+file.name));
+      const uploadResponse=await fetch(ENDPOINT,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"upload_listing_photo",sessionToken,listingId:startData.listingId,photo:{name:file.name,type:file.type||"application/octet-stream",size:file.size,data:await toBase64(file)}})});
+      const uploadData=await uploadResponse.json(); if (!uploadData.ok) throw new Error("Upload rejected for "+file.name+": "+(uploadData.message || "The storage service did not accept this file."));
     }
     statusBox.textContent="Submitting listing for TW&D review…";
     const finalResponse=await fetch(ENDPOINT,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"finalize_listing",sessionToken,listingId:startData.listingId})});
@@ -192,7 +187,7 @@ form.addEventListener("submit", async event => {
     const selectedPlan=document.querySelector(".embedded-plan.selected")?.dataset.embeddedPlan || "Business — ₦15,000/month";
     form.reset(); document.querySelector('input[name="listingOption"][value="free"]').checked=true; setListingOption("free");
     if (option==="subscription") openSubscription(selectedPlan,data.listingId || "");
-  } catch (error) { console.error(error); statusBox.textContent=error.message || "Submission failed. Please try again."; }
+  } catch (error) { console.error(error); statusBox.textContent=error.message || "Submission failed. The upload may exceed available device memory or storage service limits."; } finally { listingSubmitButton.disabled = false; }
 });
 function toBase64(file) {
   return new Promise((resolve,reject) => {
