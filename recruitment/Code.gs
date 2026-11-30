@@ -310,10 +310,11 @@ function submitApplication(data) {
   const submitLock=LockService.getScriptLock();submitLock.waitLock(10000);
   let applicationRowNumber;
   try {
+    const placementStorage=placement?placementSheet_(sheet.getParent()):null;
     applicationRowNumber=sheet.getLastRow()+1;
     sheet.getRange(applicationRowNumber,1,1,HEADERS.length).setValues([row.map(recruitmentCell_)]);
     if(placement){
-      placementSheet_(sheet.getParent()).appendRow([id,JSON.stringify(placement),'','','','']);
+      placementStorage.appendRow([id,JSON.stringify(placement),'','','','']);
       sheet.getRange(applicationRowNumber,14).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(VALID_STATUSES.concat(['Approved','Placement Approved']),true).setAllowInvalid(false).build());
     }
     SpreadsheetApp.flush();
@@ -334,7 +335,7 @@ function submitApplication(data) {
         data.cv.name || id + '-CV'
       );
       cvUrl = folder.createFile(blob).getUrl();
-      sheet.getRange(applicationRowNumber, 12).setValue(cvUrl);
+      sheet.getRange(applicationRowNumber, 12).setValue(cvUrl);row[11]=cvUrl;
     }
   } catch (e) {
     fileErrors.push('CV: ' + (e.message || String(e)));
@@ -349,7 +350,7 @@ function submitApplication(data) {
         data.supporting.name || id + '-Supporting'
       );
       docsUrl = folder.createFile(blob).getUrl();
-      sheet.getRange(applicationRowNumber, 13).setValue(docsUrl);
+      sheet.getRange(applicationRowNumber, 13).setValue(docsUrl);row[12]=docsUrl;
     }
   } catch (e) {
     fileErrors.push('Supporting document: ' + (e.message || String(e)));
@@ -1440,7 +1441,9 @@ function placementLetterHtml_(v,record,signatureData){
 function downloadPlacementLetter(applicationId,code){
  const id=String(applicationId||'').trim(),secret=String(code||'').trim();
  if(!/^TWD-[\w-]{10,60}$/.test(id)||!/^[a-fA-F0-9]{64}$/.test(secret))throw new Error('Invalid application reference or private code.');
- const ss=getRecruitmentSpreadsheet_(),sheet=ss.getSheetByName(CONFIG.SHEET_NAME),record=placementRecord_(ss,id);
+ const spreadsheetId=PropertiesService.getScriptProperties().getProperty('SHEET_ID');
+ if(!spreadsheetId)throw new Error('Recruitment storage is not configured. Contact recruitment.');
+ const ss=SpreadsheetApp.openById(spreadsheetId),sheet=ss.getSheetByName(CONFIG.SHEET_NAME),record=placementRecord_(ss,id);
  if(!sheet||!record||String(record.values[5])!=='SENT'||placementHash_(secret)!==String(record.values[4]))throw new Error('Approved letter access not found. Check your reference and private code.');
  const v=sheet.getDataRange().getValues().slice(1).find(r=>String(r[0])===id);
  if(!v||String(v[13]).trim()!=='Placement Approved'||!isPlacementPosition_(v[5]))throw new Error('This placement is not currently approved.');
