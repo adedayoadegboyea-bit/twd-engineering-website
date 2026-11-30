@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {readFile} from 'node:fs/promises';
+import vm from 'node:vm';
+import {createHash} from 'node:crypto';
+const source=await readFile(new URL('../recruitment/Code.gs',import.meta.url),'utf8');
+const context=vm.createContext({console,Utilities:{DigestAlgorithm:{SHA_256:'sha256'},Charset:{UTF_8:'utf8'},computeDigest:(_,v)=>Array.from(createHash('sha256').update(v).digest()),formatDate:d=>new Date(d).toISOString().slice(0,10)},PropertiesService:{getScriptProperties:()=>({getProperty:k=>k==='SHEET_ID'?'test-sheet':null})}});
+vm.runInContext(source,context);
+const input={program:'SIWES',institution:'Example University',course:'Civil Engineering',registration:'TEST-001',start:'2027-01-04',end:'2027-06-30',recipient:'SIWES Coordinator',address:'Example address'};
+const id='TWD-20261130-110000-ABC123',code='a'.repeat(64);
+test('validate both placement programmes and real calendar dates',()=>{
+ assert.equal(context.validatePlacement_(input).program,'SIWES');
+ assert.equal(context.validatePlacement_({...input,program:'NYSC'}).program,'NYSC');
+ for(const bad of [{program:'OTHER'},{end:'2026-01-01'},{start:'2027-02-30'},{recipient:''},{registration:'x'.repeat(101)}])assert.throws(()=>context.validatePlacement_({...input,...bad}));
+});
+test('letter renders approved applicant data safely and identifies authorised CEO',()=>{
+ const v=[];v[0]=id;v[2]='Test <script> name';const record={details:input,values:['','', 'TWD-PL-TEST',new Date('2026-11-30T12:00:00Z')]};
+ const html=context.placementLetterHtml_(v,record,'');
+ assert(html.includes('TWD-PL-TEST'));assert(html.includes('Engr. Adedayo Abiola Adegboye'));assert(html.includes('SIWES'));assert(!html.includes('<script>'));assert(html.includes('does not certify completion'));
+});
+test('unauthorised or revoked letters cannot reach PDF conversion',()=>{
+ const row=[];row[0]=id;row[2]='Test applicant';row[5]='SIWES / Industrial Training Placement';row[13]='Under Review';
+ context.SpreadsheetApp={openById:()=>({getSheetByName:()=>({getDataRange:()=>({getValues:()=>[[],row]})})})};
+ context.placementRecord_=()=>({details:input,values:[id,'','TWD-PL-TEST',new Date(),context.placementHash_(code),'SENT']});
+ let converted=0;
+ context.Utilities.newBlob=()=>{converted++;throw Error('Conversion should never run')};
+ assert.throws(()=>context.downloadPlacementLetter(id,'b'.repeat(64)),/not found/);
+ assert.throws(()=>context.downloadPlacementLetter(id,code),/not currently approved/);
+ row[13]='Placement Approved';row[5]='Site Engineer';assert.throws(()=>context.downloadPlacementLetter(id,code),/not currently approved/);
+ assert.equal(converted,0);
+});
+test('approved reference and correct private code return a server-generated PDF',()=>{
+ const row=[];row[0]=id;row[2]='Test applicant';row[5]='SIWES / Industrial Training Placement';row[13]='Placement Approved';
+ context.SpreadsheetApp={openById:()=>({getSheetByName:()=>({getDataRange:()=>({getValues:()=>[[],row]})})})};
+ context.placementRecord_=()=>({details:input,values:[id,'','TWD-PL-TEST',new Date(),context.placementHash_(code),'SENT']});
+ const bytes=Array.from(Buffer.from('%PDF-1.4\n'+'x'.repeat(130)));
+ context.Utilities.newBlob=(html,type)=>{assert(html.includes('Test applicant'));assert.equal(type,'text/html');return {getAs(t){assert.equal(t,'application/pdf');return this},setName(){return this},getBytes(){return bytes}}};
+ context.Utilities.base64Encode=b=>Buffer.from(b).toString('base64');
+ const r=context.downloadPlacementLetter(id,code);assert.equal(r.fileName,'TWD-PL-TEST.pdf');assert.equal(r.mimeType,'application/pdf');
+});
