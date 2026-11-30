@@ -1,0 +1,50 @@
+name: Deploy NYSC and SIWES recruitment placement
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'recruitment/Code.gs'
+      - 'recruitment/Placement.html'
+      - 'recruitment/deploy-placement.py'
+      - 'tests/recruitment-placement.test.mjs'
+      - '.github/workflows/deploy-recruitment-placement.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: recruitment-placement-production
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/recruitment-placement.test.mjs
+      - run: python3 -m py_compile recruitment/deploy-placement.py
+  deploy:
+    needs: validate
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: recruitment-production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Publish only the verified recruitment extension
+        env:
+          RECRUITMENT_SCRIPT_ID: ${{ vars.RECRUITMENT_SCRIPT_ID }}
+          RECRUITMENT_DEPLOYMENT_ID: ${{ vars.RECRUITMENT_DEPLOYMENT_ID }}
+          RECRUITMENT_GOOGLE_OAUTH: ${{ secrets.RECRUITMENT_GOOGLE_OAUTH }}
+        run: |
+          if [ -z "$RECRUITMENT_SCRIPT_ID" ] || [ -z "$RECRUITMENT_GOOGLE_OAUTH" ]; then
+            echo "::error::Recruitment deployment requires RECRUITMENT_SCRIPT_ID and RECRUITMENT_GOOGLE_OAUTH in the recruitment-production environment. Website hosting alone cannot publish Apps Script."
+            exit 1
+          fi
+          python3 recruitment/deploy-placement.py
