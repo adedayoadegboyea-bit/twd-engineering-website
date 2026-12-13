@@ -18,7 +18,16 @@ export const bodies = [
       "Verify final admission or registration and practising obligations"
     ],
     "lessonCount": 8,
-    "questionCount": 22
+    "questionCount": 22,
+    "preview": {
+      "q": "A uniformly distributed load of 8 kN/m acts on a simply supported beam of span 4 m. What is the maximum bending moment?",
+      "c": "16 kNm",
+      "w": [
+        "32 kNm",
+        "8 kNm"
+      ],
+      "explanation": "For a simply supported beam under a full-span uniform load, M = wL²/8 = 8 × 16 / 8 = 16 kNm. This is a simplified calculation, not a complete design."
+    }
   },
   {
     "id": "COREN",
@@ -39,7 +48,16 @@ export const bodies = [
       "Verify final admission or registration and practising obligations"
     ],
     "lessonCount": 8,
-    "questionCount": 22
+    "questionCount": 22,
+    "preview": {
+      "q": "A uniformly distributed load of 8 kN/m acts on a simply supported beam of span 4 m. What is the maximum bending moment?",
+      "c": "16 kNm",
+      "w": [
+        "32 kNm",
+        "8 kNm"
+      ],
+      "explanation": "For a simply supported beam under a full-span uniform load, M = wL²/8 = 8 × 16 / 8 = 16 kNm. This is a simplified calculation, not a complete design."
+    }
   },
   {
     "id": "CORBON",
@@ -60,7 +78,16 @@ export const bodies = [
       "Confirm admission, registration and renewal obligations"
     ],
     "lessonCount": 6,
-    "questionCount": 13
+    "questionCount": 13,
+    "preview": {
+      "q": "A measured quantity is 18 m² and the agreed unit rate is ₦7,500/m². What is the value before adjustments?",
+      "c": "₦135,000",
+      "w": [
+        "₦13,500",
+        "₦150,000"
+      ],
+      "explanation": "Multiply the measured quantity by the applicable rate: 18 × 7,500 = ₦135,000."
+    }
   },
   {
     "id": "NIOB",
@@ -81,7 +108,16 @@ export const bodies = [
       "Confirm admission, registration and renewal obligations"
     ],
     "lessonCount": 6,
-    "questionCount": 13
+    "questionCount": 13,
+    "preview": {
+      "q": "A measured quantity is 18 m² and the agreed unit rate is ₦7,500/m². What is the value before adjustments?",
+      "c": "₦135,000",
+      "w": [
+        "₦13,500",
+        "₦150,000"
+      ],
+      "explanation": "Multiply the measured quantity by the applicable rate: 18 × 7,500 = ₦135,000."
+    }
   },
   {
     "id": "ARCON",
@@ -102,7 +138,16 @@ export const bodies = [
       "Confirm admission, registration and renewal obligations"
     ],
     "lessonCount": 6,
-    "questionCount": 13
+    "questionCount": 13,
+    "preview": {
+      "q": "A measured quantity is 18 m² and the agreed unit rate is ₦7,500/m². What is the value before adjustments?",
+      "c": "₦135,000",
+      "w": [
+        "₦13,500",
+        "₦150,000"
+      ],
+      "explanation": "Multiply the measured quantity by the applicable rate: 18 × 7,500 = ₦135,000."
+    }
   },
   {
     "id": "NIA",
@@ -123,7 +168,16 @@ export const bodies = [
       "Confirm admission, registration and renewal obligations"
     ],
     "lessonCount": 6,
-    "questionCount": 13
+    "questionCount": 13,
+    "preview": {
+      "q": "A measured quantity is 18 m² and the agreed unit rate is ₦7,500/m². What is the value before adjustments?",
+      "c": "₦135,000",
+      "w": [
+        "₦13,500",
+        "₦150,000"
+      ],
+      "explanation": "Multiply the measured quantity by the applicable rate: 18 × 7,500 = ₦135,000."
+    }
   },
   {
     "id": "NIQS",
@@ -144,7 +198,16 @@ export const bodies = [
       "Confirm admission, registration and renewal obligations"
     ],
     "lessonCount": 6,
-    "questionCount": 13
+    "questionCount": 13,
+    "preview": {
+      "q": "A measured quantity is 18 m² and the agreed unit rate is ₦7,500/m². What is the value before adjustments?",
+      "c": "₦135,000",
+      "w": [
+        "₦13,500",
+        "₦150,000"
+      ],
+      "explanation": "Multiply the measured quantity by the applicable rate: 18 × 7,500 = ₦135,000."
+    }
   },
   {
     "id": "QSRBN",
@@ -165,7 +228,16 @@ export const bodies = [
       "Confirm admission, registration and renewal obligations"
     ],
     "lessonCount": 6,
-    "questionCount": 13
+    "questionCount": 13,
+    "preview": {
+      "q": "A measured quantity is 18 m² and the agreed unit rate is ₦7,500/m². What is the value before adjustments?",
+      "c": "₦135,000",
+      "w": [
+        "₦13,500",
+        "₦150,000"
+      ],
+      "explanation": "Multiply the measured quantity by the applicable rate: 18 × 7,500 = ₦135,000."
+    }
   },
   {
     "id": "SURCON",
@@ -186,7 +258,16 @@ export const bodies = [
       "Confirm admission, registration and renewal obligations"
     ],
     "lessonCount": 6,
-    "questionCount": 13
+    "questionCount": 13,
+    "preview": {
+      "q": "A measured quantity is 18 m² and the agreed unit rate is ₦7,500/m². What is the value before adjustments?",
+      "c": "₦135,000",
+      "w": [
+        "₦13,500",
+        "₦150,000"
+      ],
+      "explanation": "Multiply the measured quantity by the applicable rate: 18 × 7,500 = ₦135,000."
+    }
   },
   {
     "id": "TOPREC",
@@ -207,7 +288,16 @@ export const bodies = [
       "Confirm admission, registration and renewal obligations"
     ],
     "lessonCount": 6,
-    "questionCount": 13
+    "questionCount": 13,
+    "preview": {
+      "q": "A measured quantity is 18 m² and the agreed unit rate is ₦7,500/m². What is the value before adjustments?",
+      "c": "₦135,000",
+      "w": [
+        "₦13,500",
+        "₦150,000"
+      ],
+      "explanation": "Multiply the measured quantity by the applicable rate: 18 × 7,500 = ₦135,000."
+    }
   },
   {
     "id": "NITP",
@@ -228,7 +318,16 @@ export const bodies = [
       "Confirm admission, registration and renewal obligations"
     ],
     "lessonCount": 6,
-    "questionCount": 13
+    "questionCount": 13,
+    "preview": {
+      "q": "A measured quantity is 18 m² and the agreed unit rate is ₦7,500/m². What is the value before adjustments?",
+      "c": "₦135,000",
+      "w": [
+        "₦13,500",
+        "₦150,000"
+      ],
+      "explanation": "Multiply the measured quantity by the applicable rate: 18 × 7,500 = ₦135,000."
+    }
   },
   {
     "id": "ICAN",
@@ -249,7 +348,16 @@ export const bodies = [
       "Confirm admission, registration and renewal obligations"
     ],
     "lessonCount": 6,
-    "questionCount": 13
+    "questionCount": 13,
+    "preview": {
+      "q": "A business has assets of ₦8 million and liabilities of ₦3 million. What is its equity?",
+      "c": "₦5 million",
+      "w": [
+        "₦11 million",
+        "₦3 million"
+      ],
+      "explanation": "Assets = liabilities + equity; equity is ₦8m − ₦3m = ₦5m."
+    }
   },
   {
     "id": "ANAN",
@@ -270,7 +378,16 @@ export const bodies = [
       "Confirm admission, registration and renewal obligations"
     ],
     "lessonCount": 6,
-    "questionCount": 13
+    "questionCount": 13,
+    "preview": {
+      "q": "A business has assets of ₦8 million and liabilities of ₦3 million. What is its equity?",
+      "c": "₦5 million",
+      "w": [
+        "₦11 million",
+        "₦3 million"
+      ],
+      "explanation": "Assets = liabilities + equity; equity is ₦8m − ₦3m = ₦5m."
+    }
   },
   {
     "id": "CITN",
@@ -291,7 +408,16 @@ export const bodies = [
       "Confirm admission, registration and renewal obligations"
     ],
     "lessonCount": 6,
-    "questionCount": 13
+    "questionCount": 13,
+    "preview": {
+      "q": "A business has assets of ₦8 million and liabilities of ₦3 million. What is its equity?",
+      "c": "₦5 million",
+      "w": [
+        "₦11 million",
+        "₦3 million"
+      ],
+      "explanation": "Assets = liabilities + equity; equity is ₦8m − ₦3m = ₦5m."
+    }
   },
   {
     "id": "CIBN",
@@ -312,7 +438,16 @@ export const bodies = [
       "Confirm admission, registration and renewal obligations"
     ],
     "lessonCount": 6,
-    "questionCount": 13
+    "questionCount": 13,
+    "preview": {
+      "q": "A business has assets of ₦8 million and liabilities of ₦3 million. What is its equity?",
+      "c": "₦5 million",
+      "w": [
+        "₦11 million",
+        "₦3 million"
+      ],
+      "explanation": "Assets = liabilities + equity; equity is ₦8m − ₦3m = ₦5m."
+    }
   },
   {
     "id": "CIS",
@@ -333,7 +468,16 @@ export const bodies = [
       "Confirm admission, registration and renewal obligations"
     ],
     "lessonCount": 6,
-    "questionCount": 13
+    "questionCount": 13,
+    "preview": {
+      "q": "A business has assets of ₦8 million and liabilities of ₦3 million. What is its equity?",
+      "c": "₦5 million",
+      "w": [
+        "₦11 million",
+        "₦3 million"
+      ],
+      "explanation": "Assets = liabilities + equity; equity is ₦8m − ₦3m = ₦5m."
+    }
   },
   {
     "id": "CIPM",
@@ -354,7 +498,16 @@ export const bodies = [
       "Confirm admission, registration and renewal obligations"
     ],
     "lessonCount": 5,
-    "questionCount": 11
+    "questionCount": 11,
+    "preview": {
+      "q": "A project risk has been identified. Which action is most useful?",
+      "c": "Assign an owner and agree a response",
+      "w": [
+        "Ignore it until it occurs",
+        "Delete the risk register"
+      ],
+      "explanation": "Risk ownership and agreed responses improve accountability."
+    }
   },
   {
     "id": "NIPR",
@@ -375,7 +528,16 @@ export const bodies = [
       "Confirm admission, registration and renewal obligations"
     ],
     "lessonCount": 5,
-    "questionCount": 11
+    "questionCount": 11,
+    "preview": {
+      "q": "A project risk has been identified. Which action is most useful?",
+      "c": "Assign an owner and agree a response",
+      "w": [
+        "Ignore it until it occurs",
+        "Delete the risk register"
+      ],
+      "explanation": "Risk ownership and agreed responses improve accountability."
+    }
   },
   {
     "id": "CPN",
@@ -396,7 +558,16 @@ export const bodies = [
       "Confirm admission, registration and renewal obligations"
     ],
     "lessonCount": 4,
-    "questionCount": 9
+    "questionCount": 9,
+    "preview": {
+      "q": "Why should backup restoration be tested?",
+      "c": "To verify data can actually be recovered",
+      "w": [
+        "To remove all access controls",
+        "To make backups unnecessary"
+      ],
+      "explanation": "A backup is only useful if it can be restored reliably."
+    }
   },
   {
     "id": "TRCN",
@@ -417,7 +588,16 @@ export const bodies = [
       "Confirm admission, registration and renewal obligations"
     ],
     "lessonCount": 4,
-    "questionCount": 9
+    "questionCount": 9,
+    "preview": {
+      "q": "A teacher checks learners’ understanding halfway through a lesson and adjusts instruction. What type of assessment is this?",
+      "c": "Formative assessment",
+      "w": [
+        "Final certification",
+        "Summative assessment only"
+      ],
+      "explanation": "Formative assessment informs teaching while learning is in progress."
+    }
   },
   {
     "id": "MDCN",
@@ -438,7 +618,16 @@ export const bodies = [
       "Confirm admission, registration and renewal obligations"
     ],
     "lessonCount": 4,
-    "questionCount": 9
+    "questionCount": 9,
+    "preview": {
+      "q": "Which action best protects patient confidentiality?",
+      "c": "Share records only through authorised channels",
+      "w": [
+        "Post records publicly",
+        "Use a shared password"
+      ],
+      "explanation": "Access and disclosure should be limited to authorised purposes."
+    }
   },
   {
     "id": "NMCN",
@@ -459,7 +648,16 @@ export const bodies = [
       "Confirm admission, registration and renewal obligations"
     ],
     "lessonCount": 4,
-    "questionCount": 9
+    "questionCount": 9,
+    "preview": {
+      "q": "Which action best protects patient confidentiality?",
+      "c": "Share records only through authorised channels",
+      "w": [
+        "Post records publicly",
+        "Use a shared password"
+      ],
+      "explanation": "Access and disclosure should be limited to authorised purposes."
+    }
   },
   {
     "id": "PCN",
@@ -480,7 +678,16 @@ export const bodies = [
       "Confirm admission, registration and renewal obligations"
     ],
     "lessonCount": 4,
-    "questionCount": 9
+    "questionCount": 9,
+    "preview": {
+      "q": "Which action best protects patient confidentiality?",
+      "c": "Share records only through authorised channels",
+      "w": [
+        "Post records publicly",
+        "Use a shared password"
+      ],
+      "explanation": "Access and disclosure should be limited to authorised purposes."
+    }
   },
   {
     "id": "ACCA",
@@ -501,7 +708,16 @@ export const bodies = [
       "Confirm admission, registration and renewal obligations"
     ],
     "lessonCount": 6,
-    "questionCount": 13
+    "questionCount": 13,
+    "preview": {
+      "q": "A business has assets of ₦8 million and liabilities of ₦3 million. What is its equity?",
+      "c": "₦5 million",
+      "w": [
+        "₦11 million",
+        "₦3 million"
+      ],
+      "explanation": "Assets = liabilities + equity; equity is ₦8m − ₦3m = ₦5m."
+    }
   },
   {
     "id": "PMP",
@@ -522,7 +738,16 @@ export const bodies = [
       "Confirm admission, registration and renewal obligations"
     ],
     "lessonCount": 5,
-    "questionCount": 11
+    "questionCount": 11,
+    "preview": {
+      "q": "A project risk has been identified. Which action is most useful?",
+      "c": "Assign an owner and agree a response",
+      "w": [
+        "Ignore it until it occurs",
+        "Delete the risk register"
+      ],
+      "explanation": "Risk ownership and agreed responses improve accountability."
+    }
   },
   {
     "id": "NEBOSH",
@@ -543,7 +768,16 @@ export const bodies = [
       "Confirm admission, registration and renewal obligations"
     ],
     "lessonCount": 4,
-    "questionCount": 9
+    "questionCount": 9,
+    "preview": {
+      "q": "Which control is preferred when a hazard can be removed entirely?",
+      "c": "Eliminate the hazard",
+      "w": [
+        "Provide a warning only",
+        "Ignore the hazard"
+      ],
+      "explanation": "Elimination is the highest level in the hierarchy of controls."
+    }
   },
   {
     "id": "CIPS",
@@ -564,7 +798,16 @@ export const bodies = [
       "Confirm admission, registration and renewal obligations"
     ],
     "lessonCount": 5,
-    "questionCount": 11
+    "questionCount": 11,
+    "preview": {
+      "q": "A project risk has been identified. Which action is most useful?",
+      "c": "Assign an owner and agree a response",
+      "w": [
+        "Ignore it until it occurs",
+        "Delete the risk register"
+      ],
+      "explanation": "Risk ownership and agreed responses improve accountability."
+    }
   },
   {
     "id": "NIM",
@@ -585,7 +828,16 @@ export const bodies = [
       "Confirm admission, registration and renewal obligations"
     ],
     "lessonCount": 5,
-    "questionCount": 11
+    "questionCount": 11,
+    "preview": {
+      "q": "A project risk has been identified. Which action is most useful?",
+      "c": "Assign an owner and agree a response",
+      "w": [
+        "Ignore it until it occurs",
+        "Delete the risk register"
+      ],
+      "explanation": "Risk ownership and agreed responses improve accountability."
+    }
   },
   {
     "id": "NBA",
@@ -606,7 +858,16 @@ export const bodies = [
       "Confirm admission, registration and renewal obligations"
     ],
     "lessonCount": 4,
-    "questionCount": 9
+    "questionCount": 9,
+    "preview": {
+      "q": "A professional notices a potential conflict of interest. What is the appropriate first response?",
+      "c": "Identify and disclose it under applicable rules",
+      "w": [
+        "Hide it",
+        "Ignore it"
+      ],
+      "explanation": "Conflicts should be assessed and managed under the relevant professional obligations."
+    }
   },
   {
     "id": "MLSCN",
@@ -627,7 +888,16 @@ export const bodies = [
       "Confirm admission, registration and renewal obligations"
     ],
     "lessonCount": 4,
-    "questionCount": 9
+    "questionCount": 9,
+    "preview": {
+      "q": "Which action best protects patient confidentiality?",
+      "c": "Share records only through authorised channels",
+      "w": [
+        "Post records publicly",
+        "Use a shared password"
+      ],
+      "explanation": "Access and disclosure should be limited to authorised purposes."
+    }
   },
   {
     "id": "NIS",
@@ -648,7 +918,16 @@ export const bodies = [
       "Confirm admission, registration and renewal obligations"
     ],
     "lessonCount": 6,
-    "questionCount": 13
+    "questionCount": 13,
+    "preview": {
+      "q": "A measured quantity is 18 m² and the agreed unit rate is ₦7,500/m². What is the value before adjustments?",
+      "c": "₦135,000",
+      "w": [
+        "₦13,500",
+        "₦150,000"
+      ],
+      "explanation": "Multiply the measured quantity by the applicable rate: 18 × 7,500 = ₦135,000."
+    }
   },
   {
     "id": "NIMechE",
@@ -669,7 +948,16 @@ export const bodies = [
       "Confirm admission, registration and renewal obligations"
     ],
     "lessonCount": 8,
-    "questionCount": 22
+    "questionCount": 22,
+    "preview": {
+      "q": "A uniformly distributed load of 8 kN/m acts on a simply supported beam of span 4 m. What is the maximum bending moment?",
+      "c": "16 kNm",
+      "w": [
+        "32 kNm",
+        "8 kNm"
+      ],
+      "explanation": "For a simply supported beam under a full-span uniform load, M = wL²/8 = 8 × 16 / 8 = 16 kNm. This is a simplified calculation, not a complete design."
+    }
   },
   {
     "id": "NIEEE",
@@ -690,7 +978,16 @@ export const bodies = [
       "Confirm admission, registration and renewal obligations"
     ],
     "lessonCount": 8,
-    "questionCount": 22
+    "questionCount": 22,
+    "preview": {
+      "q": "A uniformly distributed load of 8 kN/m acts on a simply supported beam of span 4 m. What is the maximum bending moment?",
+      "c": "16 kNm",
+      "w": [
+        "32 kNm",
+        "8 kNm"
+      ],
+      "explanation": "For a simply supported beam under a full-span uniform load, M = wL²/8 = 8 × 16 / 8 = 16 kNm. This is a simplified calculation, not a complete design."
+    }
   },
   {
     "id": "IELTS-A",
@@ -710,7 +1007,16 @@ export const bodies = [
       "Arrange official result delivery"
     ],
     "lessonCount": 3,
-    "questionCount": 7
+    "questionCount": 7,
+    "preview": {
+      "q": "Read: 'The library will extend opening hours on Saturdays from January. Weekday hours remain unchanged.' Which statement is supported?",
+      "c": "Saturday hours will be extended",
+      "w": [
+        "The library will close on weekdays",
+        "Every day’s hours will change"
+      ],
+      "explanation": "The passage explicitly changes Saturdays only."
+    }
   },
   {
     "id": "IELTS-GT",
@@ -730,7 +1036,16 @@ export const bodies = [
       "Arrange official result delivery"
     ],
     "lessonCount": 3,
-    "questionCount": 7
+    "questionCount": 7,
+    "preview": {
+      "q": "Read: 'The library will extend opening hours on Saturdays from January. Weekday hours remain unchanged.' Which statement is supported?",
+      "c": "Saturday hours will be extended",
+      "w": [
+        "The library will close on weekdays",
+        "Every day’s hours will change"
+      ],
+      "explanation": "The passage explicitly changes Saturdays only."
+    }
   },
   {
     "id": "IELTS-UKVI",
@@ -750,7 +1065,16 @@ export const bodies = [
       "Arrange official result delivery"
     ],
     "lessonCount": 3,
-    "questionCount": 7
+    "questionCount": 7,
+    "preview": {
+      "q": "Read: 'The library will extend opening hours on Saturdays from January. Weekday hours remain unchanged.' Which statement is supported?",
+      "c": "Saturday hours will be extended",
+      "w": [
+        "The library will close on weekdays",
+        "Every day’s hours will change"
+      ],
+      "explanation": "The passage explicitly changes Saturdays only."
+    }
   },
   {
     "id": "TOEFL",
@@ -770,7 +1094,16 @@ export const bodies = [
       "Arrange official result delivery"
     ],
     "lessonCount": 3,
-    "questionCount": 7
+    "questionCount": 7,
+    "preview": {
+      "q": "Read: 'The library will extend opening hours on Saturdays from January. Weekday hours remain unchanged.' Which statement is supported?",
+      "c": "Saturday hours will be extended",
+      "w": [
+        "The library will close on weekdays",
+        "Every day’s hours will change"
+      ],
+      "explanation": "The passage explicitly changes Saturdays only."
+    }
   },
   {
     "id": "PTE",
@@ -790,7 +1123,16 @@ export const bodies = [
       "Arrange official result delivery"
     ],
     "lessonCount": 3,
-    "questionCount": 7
+    "questionCount": 7,
+    "preview": {
+      "q": "Read: 'The library will extend opening hours on Saturdays from January. Weekday hours remain unchanged.' Which statement is supported?",
+      "c": "Saturday hours will be extended",
+      "w": [
+        "The library will close on weekdays",
+        "Every day’s hours will change"
+      ],
+      "explanation": "The passage explicitly changes Saturdays only."
+    }
   },
   {
     "id": "CELPIP",
@@ -810,7 +1152,16 @@ export const bodies = [
       "Arrange official result delivery"
     ],
     "lessonCount": 3,
-    "questionCount": 7
+    "questionCount": 7,
+    "preview": {
+      "q": "Read: 'The library will extend opening hours on Saturdays from January. Weekday hours remain unchanged.' Which statement is supported?",
+      "c": "Saturday hours will be extended",
+      "w": [
+        "The library will close on weekdays",
+        "Every day’s hours will change"
+      ],
+      "explanation": "The passage explicitly changes Saturdays only."
+    }
   },
   {
     "id": "DET",
@@ -830,7 +1181,16 @@ export const bodies = [
       "Arrange official result delivery"
     ],
     "lessonCount": 3,
-    "questionCount": 7
+    "questionCount": 7,
+    "preview": {
+      "q": "Read: 'The library will extend opening hours on Saturdays from January. Weekday hours remain unchanged.' Which statement is supported?",
+      "c": "Saturday hours will be extended",
+      "w": [
+        "The library will close on weekdays",
+        "Every day’s hours will change"
+      ],
+      "explanation": "The passage explicitly changes Saturdays only."
+    }
   },
   {
     "id": "OET",
@@ -850,7 +1210,16 @@ export const bodies = [
       "Arrange official result delivery"
     ],
     "lessonCount": 3,
-    "questionCount": 7
+    "questionCount": 7,
+    "preview": {
+      "q": "Read: 'The library will extend opening hours on Saturdays from January. Weekday hours remain unchanged.' Which statement is supported?",
+      "c": "Saturday hours will be extended",
+      "w": [
+        "The library will close on weekdays",
+        "Every day’s hours will change"
+      ],
+      "explanation": "The passage explicitly changes Saturdays only."
+    }
   },
   {
     "id": "CAMBRIDGE",
@@ -870,7 +1239,16 @@ export const bodies = [
       "Arrange official result delivery"
     ],
     "lessonCount": 3,
-    "questionCount": 7
+    "questionCount": 7,
+    "preview": {
+      "q": "Read: 'The library will extend opening hours on Saturdays from January. Weekday hours remain unchanged.' Which statement is supported?",
+      "c": "Saturday hours will be extended",
+      "w": [
+        "The library will close on weekdays",
+        "Every day’s hours will change"
+      ],
+      "explanation": "The passage explicitly changes Saturdays only."
+    }
   },
   {
     "id": "GRE",
@@ -890,7 +1268,16 @@ export const bodies = [
       "Arrange official result delivery"
     ],
     "lessonCount": 2,
-    "questionCount": 6
+    "questionCount": 6,
+    "preview": {
+      "q": "A value increases from 120 to 150. What is the percentage increase?",
+      "c": "25%",
+      "w": [
+        "20%",
+        "30%"
+      ],
+      "explanation": "(150−120)/120 × 100 = 25%."
+    }
   },
   {
     "id": "GMAT",
@@ -910,7 +1297,16 @@ export const bodies = [
       "Arrange official result delivery"
     ],
     "lessonCount": 2,
-    "questionCount": 6
+    "questionCount": 6,
+    "preview": {
+      "q": "A value increases from 120 to 150. What is the percentage increase?",
+      "c": "25%",
+      "w": [
+        "20%",
+        "30%"
+      ],
+      "explanation": "(150−120)/120 × 100 = 25%."
+    }
   },
   {
     "id": "SAT",
@@ -930,7 +1326,16 @@ export const bodies = [
       "Arrange official result delivery"
     ],
     "lessonCount": 2,
-    "questionCount": 6
+    "questionCount": 6,
+    "preview": {
+      "q": "A value increases from 120 to 150. What is the percentage increase?",
+      "c": "25%",
+      "w": [
+        "20%",
+        "30%"
+      ],
+      "explanation": "(150−120)/120 × 100 = 25%."
+    }
   },
   {
     "id": "ACT",
@@ -950,7 +1355,16 @@ export const bodies = [
       "Arrange official result delivery"
     ],
     "lessonCount": 2,
-    "questionCount": 6
+    "questionCount": 6,
+    "preview": {
+      "q": "A value increases from 120 to 150. What is the percentage increase?",
+      "c": "25%",
+      "w": [
+        "20%",
+        "30%"
+      ],
+      "explanation": "(150−120)/120 × 100 = 25%."
+    }
   },
   {
     "id": "TEF",
@@ -970,7 +1384,16 @@ export const bodies = [
       "Arrange official result delivery"
     ],
     "lessonCount": 1,
-    "questionCount": 3
+    "questionCount": 3,
+    "preview": {
+      "q": "Complete: Nous ___ prêts.",
+      "c": "sommes",
+      "w": [
+        "suis",
+        "êtes"
+      ],
+      "explanation": "Nous takes the verb form sommes."
+    }
   },
   {
     "id": "TCF",
@@ -990,7 +1413,16 @@ export const bodies = [
       "Arrange official result delivery"
     ],
     "lessonCount": 1,
-    "questionCount": 3
+    "questionCount": 3,
+    "preview": {
+      "q": "Complete: Nous ___ prêts.",
+      "c": "sommes",
+      "w": [
+        "suis",
+        "êtes"
+      ],
+      "explanation": "Nous takes the verb form sommes."
+    }
   },
   {
     "id": "DELF-DALF",
@@ -1010,7 +1442,16 @@ export const bodies = [
       "Arrange official result delivery"
     ],
     "lessonCount": 1,
-    "questionCount": 3
+    "questionCount": 3,
+    "preview": {
+      "q": "Complete: Nous ___ prêts.",
+      "c": "sommes",
+      "w": [
+        "suis",
+        "êtes"
+      ],
+      "explanation": "Nous takes the verb form sommes."
+    }
   },
   {
     "id": "GOETHE",
@@ -1030,7 +1471,16 @@ export const bodies = [
       "Arrange official result delivery"
     ],
     "lessonCount": 1,
-    "questionCount": 2
+    "questionCount": 2,
+    "preview": {
+      "q": "Complete: Wir ___ in Berlin.",
+      "c": "wohnen",
+      "w": [
+        "wohnt",
+        "wohne"
+      ],
+      "explanation": "Wir takes wohnen."
+    }
   },
   {
     "id": "UK-LIFE",
@@ -1050,6 +1500,15 @@ export const bodies = [
       "Arrange official result delivery"
     ],
     "lessonCount": 1,
-    "questionCount": 1
+    "questionCount": 1,
+    "preview": {
+      "q": "Where should you check the current rules for the Life in the UK Test?",
+      "c": "GOV.UK",
+      "w": [
+        "An anonymous forum",
+        "A private agent’s guarantee"
+      ],
+      "explanation": "The government website provides official test instructions."
+    }
   }
 ];
