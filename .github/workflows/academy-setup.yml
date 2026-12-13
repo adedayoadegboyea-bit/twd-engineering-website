@@ -1,0 +1,24 @@
+name: Academy database setup
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply academy schema and initial curriculum
+        run: |
+          test -n "$SUPABASE_ACCESS_TOKEN" || { echo "Missing Supabase access token"; exit 1; }
+          python - <<'PY'
+          import json, os, urllib.request
+          base='https://api.supabase.com/v1/projects/dawrvqdrnunigmzehhim/database/query'
+          for path in ['supabase/academy-setup.sql','supabase/academy-seed.sql']:
+              body=json.dumps({'query':open(path).read()}).encode()
+              req=urllib.request.Request(base,data=body,headers={'Authorization':'Bearer '+os.environ['SUPABASE_ACCESS_TOKEN'],'Content-Type':'application/json'},method='POST')
+              with urllib.request.urlopen(req,timeout=120) as response:
+                  print(path, response.status)
+          PY
