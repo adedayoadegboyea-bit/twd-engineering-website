@@ -14,7 +14,11 @@ create table if not exists public.twd_academy_content(track text primary key,mod
 create table if not exists public.twd_academy_progress(user_id uuid not null references auth.users(id) on delete cascade,track text not null,progress jsonb not null default '{}'::jsonb,updated_at timestamptz not null default now(),primary key(user_id,track));
 create table if not exists public.twd_academy_admins(user_id uuid primary key references auth.users(id) on delete cascade);
 -- Enrol existing admin accounts on first setup only; future administrators must be explicitly added by DB owner.
-insert into public.twd_academy_admins(user_id) select id from public.profiles where account_type='admin' on conflict do nothing;
+create table if not exists public.twd_academy_setup_state(id boolean primary key default true check(id));
+alter table public.twd_academy_setup_state enable row level security;
+revoke all on public.twd_academy_setup_state from public,anon,authenticated;
+insert into public.twd_academy_admins(user_id) select id from public.profiles where account_type='admin' and not exists(select 1 from public.twd_academy_setup_state) on conflict do nothing;
+insert into public.twd_academy_setup_state(id) values(true) on conflict do nothing;
 alter table public.twd_academy_payments enable row level security;
 alter table public.twd_academy_content enable row level security;
 alter table public.twd_academy_progress enable row level security;
