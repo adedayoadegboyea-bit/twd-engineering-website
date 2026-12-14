@@ -17,14 +17,21 @@ create table if not exists twd_ndt_private.checkouts(
  input jsonb not null, created_at timestamptz not null default now(),
  submitted_order uuid unique references twd_ndt_private.orders(id)
 );
+alter table twd_ndt_private.checkouts add column if not exists gateway_link text;
+alter table twd_ndt_private.checkouts add column if not exists gateway_started_at timestamptz;
+alter table twd_ndt_private.checkouts add column if not exists gateway_transaction_id text;
+create unique index if not exists ndt_gateway_transaction_unique on twd_ndt_private.checkouts(gateway_transaction_id) where gateway_transaction_id is not null;
 alter table twd_ndt_private.checkouts enable row level security;
 revoke all on twd_ndt_private.checkouts from public,anon,authenticated;
 alter table twd_ndt_private.orders add column if not exists receipt_bytes bytea;
 alter table twd_ndt_private.orders add column if not exists receipt_type text;
+alter table twd_ndt_private.orders drop constraint if exists orders_bank_check;
+alter table twd_ndt_private.orders add constraint orders_bank_check check(bank in ('Moniepoint','Premium Trust Bank','Flutterwave'));
 create unique index if not exists ndt_reference_unique on twd_ndt_private.orders(lower(btrim(reference)));
 create unique index if not exists ndt_one_pending on twd_ndt_private.orders(user_id) where status='pending';
 alter table twd_ndt_private.orders enable row level security;
 create table if not exists twd_ndt_private.settings(singleton boolean primary key default true check(singleton), checkout_enabled boolean not null default false);
+alter table twd_ndt_private.settings add column if not exists flutterwave_enabled boolean not null default false;
 insert into twd_ndt_private.settings(singleton) values(true) on conflict do nothing;
 alter table twd_ndt_private.settings enable row level security;
 revoke all on twd_ndt_private.settings from public,anon,authenticated;
@@ -117,7 +124,7 @@ begin
  admin:=twd_ndt_private.is_admin();
  enabled:=coalesce((select checkout_enabled from twd_ndt_private.settings where singleton),false);
  if p_action='status' then
- return jsonb_build_object('ready',enabled,'version',3,'admin',admin,'orders',coalesce((select jsonb_agg(to_jsonb(q) order by q.created_at desc) from (select id,amount,bank,reference,payer,paid_on,status,created_at,review_note,generated_at from twd_ndt_private.orders where user_id=uid order by created_at desc limit 100) q),'[]'::jsonb));
+ return jsonb_build_object('ready',enabled,'version',3,'flutterwave',coalesce((select flutterwave_enabled from twd_ndt_private.settings where singleton),false),'admin',admin,'orders',coalesce((select jsonb_agg(to_jsonb(q) order by q.created_at desc) from (select id,amount,bank,reference,payer,paid_on,status,created_at,review_note,generated_at from twd_ndt_private.orders where user_id=uid order by created_at desc limit 100) q),'[]'::jsonb));
  elsif p_action='validate' then
  perform twd_ndt_private.compute(p->'input');
  return jsonb_build_object('valid',true);
@@ -131,7 +138,7 @@ begin
  if not found then
    insert into twd_ndt_private.checkouts(user_id,input) values(uid,p->'input') returning * into checkout;
  end if;
- return jsonb_build_object('id',checkout.id,'amount',20000,'currency','NGN','project',checkout.input->>'project','recipient','TW&D ENGINEERING CONSULT & SERVICES LTD','accounts',jsonb_build_array(jsonb_build_object('bank','Moniepoint','number','6365401118'),jsonb_build_object('bank','Premium Trust Bank','number','0040278142')));
+ return jsonb_build_object('id',checkout.id,'amount',20000,'currency','NGN','project',checkout.input->>'project','flutterwave',coalesce((select flutterwave_enabled from twd_ndt_private.settings where singleton),false),'recipient','TW&D ENGINEERING CONSULT & SERVICES LTD','accounts',jsonb_build_array(jsonb_build_object('bank','Moniepoint','number','6365401118'),jsonb_build_object('bank','Premium Trust Bank','number','0040278142')));
  elsif p_action='guide' then
  if not exists(select 1 from twd_ndt_private.orders where user_id=uid and status='approved' and result is not null) then raise exception 'Verified report required';end if;
  return jsonb_build_object('text',$guide$TW&D TECHNICAL GUIDE — PAID REPORT COMPANION
@@ -156,6 +163,7 @@ References: BS EN 12504-2:2021, BS EN 12504-4:2021, BS EN 13791:2019 and BS EN 1
  perform pg_advisory_xact_lock(hashtextextended(uid::text,0));
  select * into checkout from twd_ndt_private.checkouts where id=(p->>'checkout_id')::uuid and user_id=uid for update;
  if not found then raise exception 'Prepare your analysis checkout first';end if;
+ if checkout.gateway_started_at is not null and checkout.submitted_order is null then raise exception 'Online checkout already started. Verify the Flutterwave transaction or contact TW&D before using another payment method.';end if;
  if checkout.submitted_order is not null then
    select * into o from twd_ndt_private.orders where id=checkout.submitted_order and user_id=uid;
    return jsonb_build_object('id',o.id,'status',o.status);
@@ -209,4 +217,52 @@ grant execute on function twd_ndt_private.dispatch(text,jsonb) to authenticated;
 create or replace function public.twd_ndt_service(p_action text,p jsonb default '{}'::jsonb) returns jsonb language sql security invoker set search_path='' as $$ select twd_ndt_private.dispatch(p_action,p) $$;
 revoke all on function public.twd_ndt_service(text,jsonb) from public,anon,authenticated;
 grant execute on function public.twd_ndt_service(text,jsonb) to authenticated;
+-- Only the trusted edge function (service_role) can bind provider payments to an order.
+create or replace function twd_ndt_private.gateway(p_action text,p_uid uuid,p_checkout uuid,p_data jsonb default '{}'::jsonb) returns jsonb language plpgsql security definer set search_path='' as $$
+declare c twd_ndt_private.checkouts%rowtype; o twd_ndt_private.orders%rowtype; r jsonb; email text; tx text; link text; allowed boolean;
+begin
+ if p_uid is null then raise exception 'Missing authenticated user';end if;
+ perform pg_advisory_xact_lock(hashtextextended(p_uid::text,0));
+ select * into c from twd_ndt_private.checkouts where id=p_checkout and user_id=p_uid for update;
+ if not found then raise exception 'Checkout not found';end if;
+ select u.email into email from auth.users u where u.id=p_uid;
+ if email is null then raise exception 'Account email missing';end if;
+ if p_action='start' then
+   if c.submitted_order is not null then raise exception 'Checkout already submitted; view payment status';end if;
+   select checkout_enabled and flutterwave_enabled into allowed from twd_ndt_private.settings where singleton;
+   if allowed is distinct from true then raise exception 'Hosted payment disabled';end if;
+   if exists(select 1 from twd_ndt_private.orders where user_id=p_uid and (status='pending' or (status='approved' and result is null))) then raise exception 'Existing pending payment or credit';end if;
+   if c.gateway_started_at is not null and c.gateway_link is null and c.gateway_started_at>now()-interval '90 seconds' then raise exception 'Checkout is being prepared; wait briefly and retry';end if;
+   if c.gateway_link is null then update twd_ndt_private.checkouts set gateway_started_at=now() where id=c.id;end if;
+   return jsonb_build_object('id',c.id,'reference','TWD-NDT-'||c.id::text,'amount',20000,'currency','NGN','email',email,'link',c.gateway_link);
+ elsif p_action='save_link' then
+   link:=p_data->>'link';if link is null or link not like 'https://checkout.flutterwave.com/%' then raise exception 'Invalid payment link';end if;
+   update twd_ndt_private.checkouts set gateway_link=coalesce(gateway_link,link) where id=c.id returning * into c;
+   return jsonb_build_object('link',c.gateway_link);
+ elsif p_action='verify_info' then
+   if c.gateway_started_at is null then raise exception 'Hosted checkout has not started';end if;
+   return jsonb_build_object('reference','TWD-NDT-'||c.id::text,'amount',20000,'currency','NGN','email',email);
+ elsif p_action='complete' then
+   tx:=p_data->>'transaction_id';
+   if c.gateway_started_at is null or tx is null or tx !~ '^[0-9]{1,30}$' or p_data->>'reference' is distinct from 'TWD-NDT-'||c.id::text then raise exception 'Invalid verified transaction';end if;
+   if c.submitted_order is not null then
+     select * into o from twd_ndt_private.orders where id=c.submitted_order and user_id=p_uid;
+     if c.gateway_transaction_id=tx and o.bank='Flutterwave' and o.status='approved' then return jsonb_build_object('id',o.id,'status',o.status);end if;
+     raise exception 'Payment needs reconciliation: this checkout already has another payment. Contact TW&D; do not pay again.';
+   end if;
+   if exists(select 1 from twd_ndt_private.orders where user_id=p_uid and (status='pending' or (status='approved' and result is null))) then raise exception 'Another payment requires reconciliation. Contact TW&D; do not pay again.';end if;
+   insert into twd_ndt_private.orders(user_id,bank,reference,payer,paid_on,status,reviewed_at,review_note,input)
+   values(p_uid,'Flutterwave','FLW-'||tx,email,current_date,'approved',now(),'Verified directly with Flutterwave API',c.input) returning * into o;
+   r:=twd_ndt_private.compute(c.input)||jsonb_build_object('report_id',o.id,'generated_at',now(),'payment_verified',true);
+   update twd_ndt_private.orders set result=r,generated_at=now() where id=o.id;
+   update twd_ndt_private.checkouts set submitted_order=o.id,gateway_transaction_id=tx where id=c.id;
+   return jsonb_build_object('id',o.id,'status','approved');
+ else raise exception 'Unknown gateway action';end if;
+end $$;
+revoke all on function twd_ndt_private.gateway(text,uuid,uuid,jsonb) from public,anon,authenticated;
+grant usage on schema twd_ndt_private to service_role;
+grant execute on function twd_ndt_private.gateway(text,uuid,uuid,jsonb) to service_role;
+create or replace function public.twd_ndt_gateway(p_action text,p_uid uuid,p_checkout uuid,p_data jsonb default '{}'::jsonb) returns jsonb language sql security invoker set search_path='' as $$select twd_ndt_private.gateway(p_action,p_uid,p_checkout,p_data)$$;
+revoke all on function public.twd_ndt_gateway(text,uuid,uuid,jsonb) from public,anon,authenticated;
+grant execute on function public.twd_ndt_gateway(text,uuid,uuid,jsonb) to service_role;
 commit;
