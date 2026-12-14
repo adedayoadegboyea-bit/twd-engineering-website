@@ -12,6 +12,8 @@ create table if not exists twd_ndt_private.orders(
  created_at timestamptz not null default now(), reviewed_at timestamptz, reviewed_by uuid, review_note text,
  input jsonb, result jsonb, generated_at timestamptz
 );
+alter table twd_ndt_private.orders add column if not exists receipt_bytes bytea;
+alter table twd_ndt_private.orders add column if not exists receipt_type text;
 create unique index if not exists ndt_reference_unique on twd_ndt_private.orders(lower(btrim(reference)));
 create unique index if not exists ndt_one_pending on twd_ndt_private.orders(user_id) where status='pending';
 alter table twd_ndt_private.orders enable row level security;
@@ -102,28 +104,61 @@ begin
 end $$;
 revoke all on function twd_ndt_private.compute(jsonb) from public,anon,authenticated;
 create or replace function twd_ndt_private.dispatch(p_action text,p jsonb) returns jsonb language plpgsql security definer set search_path='' as $$
-declare uid uuid:=auth.uid(); o twd_ndt_private.orders%rowtype; result_data jsonb; admin boolean; b text; ref text; sender text; pd date; order_id uuid; note text;
+declare uid uuid:=auth.uid(); o twd_ndt_private.orders%rowtype; result_data jsonb; admin boolean; b text; ref text; sender text; pd date; order_id uuid; note text; receipt bytea; mime text;
 begin
  if uid is null or coalesce(auth.jwt()->>'is_anonymous','false')='true' then raise exception 'Sign in required';end if;
  admin:=twd_ndt_private.is_admin();
  if p_action='status' then
  return jsonb_build_object('ready',coalesce((select checkout_enabled from twd_ndt_private.settings where singleton),false),'admin',admin,'orders',coalesce((select jsonb_agg(to_jsonb(q) order by q.created_at desc) from (select id,amount,bank,reference,payer,paid_on,status,created_at,review_note,generated_at from twd_ndt_private.orders where user_id=uid order by created_at desc limit 100) q),'[]'::jsonb));
+ elsif p_action='validate' then
+ perform twd_ndt_private.compute(p->'input');
+ return jsonb_build_object('valid',true);
+ elsif p_action='guide' then
+ if not exists(select 1 from twd_ndt_private.orders where user_id=uid and status='approved' and result is not null) then raise exception 'Verified report required';end if;
+ return jsonb_build_object('text',$guide$TW&D TECHNICAL GUIDE — PAID REPORT COMPANION
+
+1. Rebound hammer: Check hammer model, calibration, surface and orientation. Use at least nine valid readings. Example: 34, 36, 38, 35, 36, 37, 34, 38, 36. Sorted: 34, 34, 35, 36, 36, 36, 37, 38, 38. Median R = 36. Discard the set if more than 20% differ from the median by more than 25%. Apply the instrument's orientation correction. R is dimensionless; strength requires a suitable documented correlation.
+
+2. Direct UPV: Path length 300 mm, transit time 75 microseconds. V = 300/75 = 4.00 km/s. For indirect transmission determine velocity from multiple spacings using the distance-time slope. Consider moisture, reinforcement, coupling and geometry.
+
+3. Strength: An independently correlated estimate of 18 MPa against a comparable reference of 25 MPa gives (25-18)/25 x 100 = 28% shortfall. For illustrative estimates 30, 28, 18, 33, 25, 29 MPa, the descriptive mean is 163/6 = 27.17 MPa. This is not characteristic in-situ strength.
+
+4. Graphs: Member IDs on X-axis and estimated strength or UPV on Y-axis. Add a comparable strength reference line; use a scatter chart to explore UPV versus correlated strength. Association is not a calibrated SONREB model.
+
+5. Follow-up: Repeat questionable readings, inspect flagged locations, verify reinforcement and calibration, consider targeted cores and obtain a structural engineer's assessment. Significant distress requires prompt professional attention and keeping people away from potentially unsafe areas.
+
+References: BS EN 12504-2:2021, BS EN 12504-4:2021, BS EN 13791:2019 and BS EN 12504-1. This guide is educational; the paid analysis is not a structural safety certificate.$guide$);
+ elsif p_action='receipt' then
+ if not admin then raise exception 'Not authorized';end if;
+ select * into o from twd_ndt_private.orders where id=(p->>'id')::uuid;
+ if not found or o.receipt_bytes is null then raise exception 'Receipt unavailable';end if;
+ return jsonb_build_object('type',o.receipt_type,'base64',encode(o.receipt_bytes,'base64'));
  elsif p_action='submit' then
  if not coalesce((select checkout_enabled from twd_ndt_private.settings where singleton),false) then raise exception 'Checkout not enabled';end if;
  b:=p->>'bank';ref:=btrim(p->>'reference');sender:=btrim(p->>'payer');pd:=(p->>'paid_on')::date;
  if b is null or b not in ('Moniepoint','Premium Trust Bank') or ref is null or length(ref) not between 6 and 120 or sender is null or length(sender) not between 2 and 120 or pd is null or pd>current_date then raise exception 'Invalid bank payment details';end if;
  if exists(select 1 from twd_ndt_private.orders where user_id=uid and status='approved' and result is null) then raise exception 'Use your existing approved report credit first';end if;
- insert into twd_ndt_private.orders(user_id,bank,reference,payer,paid_on) values(uid,b,ref,sender,pd) returning * into o;
+ perform twd_ndt_private.compute(p->'input');
+ mime:=p->>'receipt_type';
+ if mime is null or mime not in ('image/jpeg','image/png','application/pdf') or coalesce(length(p->>'receipt_base64'),0) not between 12 and 2796304 then raise exception 'Attach a JPEG, PNG or PDF receipt up to 2 MB';end if;
+ receipt:=decode(p->>'receipt_base64','base64');
+ if octet_length(receipt)>2097152 or not ((mime='image/jpeg' and substring(receipt from 1 for 3)=decode('ffd8ff','hex')) or (mime='image/png' and substring(receipt from 1 for 8)=decode('89504e470d0a1a0a','hex')) or (mime='application/pdf' and substring(receipt from 1 for 5)=decode('255044462d','hex'))) then raise exception 'Invalid receipt file';end if;
+ insert into twd_ndt_private.orders(user_id,bank,reference,payer,paid_on,input,receipt_bytes,receipt_type) values(uid,b,ref,sender,pd,p->'input',receipt,mime) returning * into o;
  return jsonb_build_object('id',o.id,'status',o.status);
  elsif p_action='admin_list' then
  if not admin then raise exception 'Not authorized';end if;
- return coalesce((select jsonb_agg(to_jsonb(q) order by q.created_at desc) from (select ord.id,ord.amount,ord.bank,ord.reference,ord.payer,ord.paid_on,ord.status,ord.created_at,ord.review_note,u.email from twd_ndt_private.orders ord join auth.users u on u.id=ord.user_id order by case when ord.status='pending' then 0 else 1 end,ord.created_at desc limit 200) q),'[]'::jsonb);
+ return coalesce((select jsonb_agg(to_jsonb(q) order by q.created_at desc) from (select ord.id,ord.amount,ord.bank,ord.reference,ord.payer,ord.paid_on,ord.status,ord.created_at,ord.review_note,(ord.receipt_bytes is not null) as has_receipt,u.email from twd_ndt_private.orders ord join auth.users u on u.id=ord.user_id order by case when ord.status='pending' then 0 else 1 end,ord.created_at desc limit 200) q),'[]'::jsonb);
  elsif p_action='review' then
  if not admin then raise exception 'Not authorized';end if;
  order_id:=(p->>'id')::uuid;note:=btrim(p->>'note');
  if note is null or length(note) not between 3 and 500 or p->>'decision' not in ('approved','rejected') then raise exception 'Enter valid review details';end if;
  update twd_ndt_private.orders set status=p->>'decision',review_note=note,reviewed_at=now(),reviewed_by=uid where id=order_id and status='pending' returning * into o;
- if not found then raise exception 'Pending request not found';end if;return jsonb_build_object('id',o.id,'status',o.status);
+ if not found then raise exception 'Pending request not found';end if;
+ if o.status='approved' and o.input is not null then
+ result_data:=twd_ndt_private.compute(o.input)||jsonb_build_object('report_id',o.id,'generated_at',now(),'payment_verified',true);
+ update twd_ndt_private.orders set result=result_data,generated_at=now() where id=o.id;
+ end if;
+ return jsonb_build_object('id',o.id,'status',o.status);
  elsif p_action in ('analyse','get') then
  order_id:=(p->>'id')::uuid;
  select * into o from twd_ndt_private.orders where id=order_id and user_id=uid and status='approved' for update;
