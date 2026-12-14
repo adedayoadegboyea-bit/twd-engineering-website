@@ -35,4 +35,4 @@ function printMode(mode){document.body.classList.remove('print-guide','print-rep
 $('add').onclick=()=>{addRow();invalidate()};$('clear').onclick=reset;$('analyse').onclick=analyse;$('inputs').addEventListener('input',invalidate);$('printGuide').onclick=()=>printMode('guide');
 reset();
 function restoreDraft(input){if(!input||!Array.isArray(input.rows))return;for(const key of ['project','date','reference','basis','distress'])$(key).value=input[key]|| (key==='distress'?'unknown':'');$('rows').innerHTML='';for(const r of input.rows.slice(0,40)){addRow([r.n,r.raw,r.adj,r.f0,r.l0,r.t0]);const tr=$('rows').lastElementChild;tr.querySelector('select').value=r.method||'Direct';tr.querySelectorAll('input')[6].value=r.iv0||''}if(!$('rows').children.length)addRow()}
-</script><script type="module" src="ndt-payment.js?v=5"></script></body></html>
+</script><script type="module" src="ndt-payment.js?v=6"></script></body></html>
