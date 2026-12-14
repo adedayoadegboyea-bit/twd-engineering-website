@@ -15,6 +15,10 @@ create table if not exists twd_ndt_private.orders(
 create unique index if not exists ndt_reference_unique on twd_ndt_private.orders(lower(btrim(reference)));
 create unique index if not exists ndt_one_pending on twd_ndt_private.orders(user_id) where status='pending';
 alter table twd_ndt_private.orders enable row level security;
+create table if not exists twd_ndt_private.settings(singleton boolean primary key default true check(singleton), checkout_enabled boolean not null default false);
+insert into twd_ndt_private.settings(singleton) values(true) on conflict do nothing;
+alter table twd_ndt_private.settings enable row level security;
+revoke all on twd_ndt_private.settings from public,anon,authenticated;
 revoke all on twd_ndt_private.orders from public,anon,authenticated;
 -- Only server-controlled app_metadata or the existing trusted company-admin check is used.
 create or replace function twd_ndt_private.is_admin() returns boolean language plpgsql stable security definer set search_path='' as $$
@@ -63,7 +67,7 @@ begin
     n:=cardinality(a);
     if invalid or n<9 or n>100 then notes:=array_append(notes,'Invalid rebound set: enter 9 to 100 valid readings within instrument range.');
     else
-      select percentile_cont(0.5) within group(order by q)::numeric into m from unnest(a) q;
+      select (percentile_cont(0.5) within group(order by q))::numeric into m from unnest(a) q;
       select count(*) into bad from unnest(a) q where abs(q-m)>m*0.25;
       if bad::numeric/n>0.20 then notes:=array_append(notes,'Discard rebound set: over 20% differ from the median by over 25%.');
       else r:=m; if coalesce(d->>'adj','')<>'' then adjusted:=twd_ndt_private.positive(d->>'adj',100); if adjusted is null then r:=null;notes:=array_append(notes,'Invalid adjusted rebound number.');else r:=adjusted;end if;else notes:=array_append(notes,'Verify whether orientation correction is needed.');end if; end if;
@@ -103,8 +107,9 @@ begin
  if uid is null or coalesce(auth.jwt()->>'is_anonymous','false')='true' then raise exception 'Sign in required';end if;
  admin:=twd_ndt_private.is_admin();
  if p_action='status' then
- return jsonb_build_object('ready',true,'admin',admin,'orders',coalesce((select jsonb_agg(to_jsonb(q) order by q.created_at desc) from (select id,amount,bank,reference,payer,paid_on,status,created_at,review_note,generated_at from twd_ndt_private.orders where user_id=uid order by created_at desc limit 100) q),'[]'::jsonb));
+ return jsonb_build_object('ready',coalesce((select checkout_enabled from twd_ndt_private.settings where singleton),false),'admin',admin,'orders',coalesce((select jsonb_agg(to_jsonb(q) order by q.created_at desc) from (select id,amount,bank,reference,payer,paid_on,status,created_at,review_note,generated_at from twd_ndt_private.orders where user_id=uid order by created_at desc limit 100) q),'[]'::jsonb));
  elsif p_action='submit' then
+ if not coalesce((select checkout_enabled from twd_ndt_private.settings where singleton),false) then raise exception 'Checkout not enabled';end if;
  b:=p->>'bank';ref:=btrim(p->>'reference');sender:=btrim(p->>'payer');pd:=(p->>'paid_on')::date;
  if b is null or b not in ('Moniepoint','Premium Trust Bank') or ref is null or length(ref) not between 6 and 120 or sender is null or length(sender) not between 2 and 120 or pd is null or pd>current_date then raise exception 'Invalid bank payment details';end if;
  if exists(select 1 from twd_ndt_private.orders where user_id=uid and status='approved' and result is null) then raise exception 'Use your existing approved report credit first';end if;
@@ -112,7 +117,7 @@ begin
  return jsonb_build_object('id',o.id,'status',o.status);
  elsif p_action='admin_list' then
  if not admin then raise exception 'Not authorized';end if;
- return coalesce((select jsonb_agg(to_jsonb(q) order by q.created_at desc) from (select o.id,o.amount,o.bank,o.reference,o.payer,o.paid_on,o.status,o.created_at,o.review_note,u.email from twd_ndt_private.orders o join auth.users u on u.id=o.user_id order by case when o.status='pending' then 0 else 1 end,o.created_at desc limit 200) q),'[]'::jsonb);
+ return coalesce((select jsonb_agg(to_jsonb(q) order by q.created_at desc) from (select ord.id,ord.amount,ord.bank,ord.reference,ord.payer,ord.paid_on,ord.status,ord.created_at,ord.review_note,u.email from twd_ndt_private.orders ord join auth.users u on u.id=ord.user_id order by case when ord.status='pending' then 0 else 1 end,ord.created_at desc limit 200) q),'[]'::jsonb);
  elsif p_action='review' then
  if not admin then raise exception 'Not authorized';end if;
  order_id:=(p->>'id')::uuid;note:=btrim(p->>'note');
