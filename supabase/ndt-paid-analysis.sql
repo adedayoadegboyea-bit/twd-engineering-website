@@ -124,7 +124,7 @@ begin
  admin:=twd_ndt_private.is_admin();
  enabled:=coalesce((select checkout_enabled from twd_ndt_private.settings where singleton),false);
  if p_action='status' then
- return jsonb_build_object('ready',enabled,'version',3,'flutterwave',coalesce((select flutterwave_enabled from twd_ndt_private.settings where singleton),false),'admin',admin,'orders',coalesce((select jsonb_agg(to_jsonb(q) order by q.created_at desc) from (select id,amount,bank,reference,payer,paid_on,status,created_at,review_note,generated_at from twd_ndt_private.orders where user_id=uid order by created_at desc limit 100) q),'[]'::jsonb));
+ return jsonb_build_object('ready',enabled,'version',3,'flutterwave',coalesce((select flutterwave_enabled from twd_ndt_private.settings where singleton),false),'online_checkout',(select id from twd_ndt_private.checkouts where user_id=uid and submitted_order is null and gateway_started_at is not null order by gateway_started_at desc limit 1),'admin',admin,'orders',coalesce((select jsonb_agg(to_jsonb(q) order by q.created_at desc) from (select id,amount,bank,reference,payer,paid_on,status,created_at,review_note,generated_at from twd_ndt_private.orders where user_id=uid order by created_at desc limit 100) q),'[]'::jsonb));
  elsif p_action='validate' then
  perform twd_ndt_private.compute(p->'input');
  return jsonb_build_object('valid',true);
@@ -133,6 +133,7 @@ begin
  -- Serialize payment creation per authenticated account.
  perform pg_advisory_xact_lock(hashtextextended(uid::text,0));
  if exists(select 1 from twd_ndt_private.orders where user_id=uid and (status='pending' or (status='approved' and result is null))) then raise exception 'Existing payment or credit: refresh your account before paying';end if;
+ if exists(select 1 from twd_ndt_private.checkouts where user_id=uid and submitted_order is null and gateway_started_at is not null) then raise exception 'Resolve existing online checkout before starting another payment';end if;
  perform twd_ndt_private.compute(p->'input');
  select * into checkout from twd_ndt_private.checkouts where user_id=uid and submitted_order is null and input=p->'input' order by created_at desc limit 1;
  if not found then
@@ -168,6 +169,7 @@ References: BS EN 12504-2:2021, BS EN 12504-4:2021, BS EN 13791:2019 and BS EN 1
    select * into o from twd_ndt_private.orders where id=checkout.submitted_order and user_id=uid;
    return jsonb_build_object('id',o.id,'status',o.status);
  end if;
+ if exists(select 1 from twd_ndt_private.checkouts where user_id=uid and submitted_order is null and gateway_started_at is not null) then raise exception 'Resolve existing online checkout before submitting a bank transfer';end if;
  -- A previously issued checkout may still be submitted if new checkout is paused.
  b:=p->>'bank';ref:=btrim(p->>'reference');sender:=btrim(p->>'payer');pd:=(p->>'paid_on')::date;
  if b is null or b not in ('Moniepoint','Premium Trust Bank') or ref is null or length(ref) not between 6 and 120 or sender is null or length(sender) not between 2 and 120 or pd is null or pd>current_date then raise exception 'Invalid bank payment details';end if;
@@ -229,6 +231,7 @@ begin
  if email is null then raise exception 'Account email missing';end if;
  if p_action='start' then
    if c.submitted_order is not null then raise exception 'Checkout already submitted; view payment status';end if;
+   if exists(select 1 from twd_ndt_private.checkouts where user_id=p_uid and id<>c.id and submitted_order is null and gateway_started_at is not null) then raise exception 'Resolve the existing online checkout first';end if;
    select checkout_enabled and flutterwave_enabled into allowed from twd_ndt_private.settings where singleton;
    if allowed is distinct from true then raise exception 'Hosted payment disabled';end if;
    if exists(select 1 from twd_ndt_private.orders where user_id=p_uid and (status='pending' or (status='approved' and result is null))) then raise exception 'Existing pending payment or credit';end if;
