@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id), E=(s)=>String(s).replace(/[&<>"']/g,c=>
 
 let isExample=false;
 function addRow(d=[]){if($('rows').children.length>=40){alert('Maximum 40 locations per report.');return}const tr=document.createElement('tr');tr.innerHTML='<td><input aria-label="Member" maxlength="60" placeholder="C1" value="'+E(d[0]||'')+'"></td><td><input aria-label="Raw rebound readings" class="readings" maxlength="500" placeholder="34,36,38..." value="'+E(d[1]||'')+'"></td><td><input aria-label="Adjusted rebound" type="number" min="0.01" step="any" value="'+E(d[2]??'')+'"></td><td><input aria-label="Estimated strength" type="number" min="0.01" step="any" value="'+E(d[3]??'')+'"></td><td><input aria-label="Path mm" type="number" min="0.01" step="any" value="'+E(d[4]??'')+'"></td><td><input aria-label="Time microseconds" type="number" min="0.01" step="any" value="'+E(d[5]??'')+'"></td><td><select aria-label="Transmission"><option>Direct</option><option>Semi-direct</option><option>Indirect</option></select></td><td><input aria-label="Indirect velocity km/s" type="number" min="0.01" step="any"></td><td><button class="secondary" type="button" aria-label="Remove member">×</button></td>';tr.querySelector('button').onclick=()=>{tr.remove();invalidate()};$('rows').append(tr)}
-function invalidate(){$('report').innerHTML='';lastPaidResult=null;if(window.ndtPaid)window.ndtPaid.saveDraft(collectInput())}
+function invalidate(){$('report').innerHTML='';lastPaidResult=null;showNdtMeasurementHints(collectInput());if(window.ndtPaid)window.ndtPaid.saveDraft(collectInput())}
 function reset(){ $('rows').innerHTML='';['project','reference','basis','date'].forEach(k=>$(k).value='');$('distress').value='unknown';isExample=false;invalidate();addRow()}
 function num(s){return s!==''&&Number.isFinite(Number(s))&&Number(s)>0?Number(s):null}
 function med(a){const n=a.length;return (a[Math.floor((n-1)/2)]+a[Math.floor(n/2)])/2}
@@ -29,10 +29,34 @@ function ndtInputIssue(input){
  if(!input.rows.some(r=>r.raw.trim()||r.f0||r.l0||r.t0||r.iv0))return 'Enter at least one actual rebound, UPV or documented strength measurement.';
  return '';
 }
+// Eligibility hints only: final measurements and report are still calculated on the server.
+function ndtMeasurementHints(input){
+ const positive=(s,max)=>{s=String(s??'');if(!/^[+]?[0-9]+(?:[.][0-9]+)?(?:[eE][+-]?[0-9]{1,2})?$/.test(s)||s.length>35)return null;const n=Number(s);return Number.isFinite(n)&&n>0&&n<=max?n:null};
+ return input.rows.map((r,i)=>{
+  const hints=[];let rebound=false,strength=false,upv=false;const raw=r.raw.trim();
+  if(raw){const tokens=raw.split(/[\s,;]+/),a=tokens.map(t=>positive(t,100));if(a.some(x=>x===null))hints.push('Rebound: enter numbers only, separated by commas or spaces, without units or a trailing comma.');else if(a.length<9||a.length>100)hints.push('Rebound: '+a.length+' reading(s) entered; this calculator requires 9–100 individual readings per location.');else{a.sort((a,b)=>a-b);const m=med(a);if(a.filter(x=>Math.abs(x-m)>m*.25).length/a.length>.20)hints.push('Rebound set fails the spread check. Review the original test readings; do not invent replacements.');else if(r.adj!==''&&positive(r.adj,100)===null)hints.push('Adjusted rebound value is outside the accepted range.');else rebound=true;}}
+  else if(r.adj!=='')hints.push('Adjusted rebound alone is not accepted as a raw reading set.');
+  if(r.f0!==''){if(positive(r.f0,300)===null||!input.basis.trim()||(raw&&!rebound))hints.push('Estimated strength: requires a valid number in MPa, a documented correlation and valid raw rebound data if supplied.');else strength=true;}
+  if(r.method==='Indirect'){upv=positive(r.iv0,10)!==null;if(!upv&&(r.iv0||r.l0||r.t0))hints.push('Indirect UPV: enter the velocity determined from the distance-time slope in km/s in the Indirect velocity field.');}
+  else if(r.l0||r.t0){const l=positive(r.l0,100000),t=positive(r.t0,10000000);if(l===null||t===null)hints.push('UPV: enter both positive path length in mm and transit time in microseconds.');else if(l/t>10)hints.push('UPV: calculated velocity exceeds the accepted range; check path and time units.');else upv=true;}
+  if(!raw&&!r.adj&&!r.f0&&!r.l0&&!r.t0&&!r.iv0)hints.push('No measurement entered for this member.');
+  const usable=rebound||strength||upv;
+  if(!usable)hints.push('Supply at least one eligible measurement from the actual test report.');
+  return {name:r.n||('Location '+(i+1)),usable,hints};
+ });
+}
+function showNdtMeasurementHints(input){
+ const box=$('ndtMeasurementHints');if(!box)return;
+ const rows=ndtMeasurementHints(input);box.replaceChildren();
+ if(!rows.length){box.hidden=true;return;}
+ box.hidden=false;const title=document.createElement('strong');title.textContent='Reading checks: '+rows.filter(r=>r.usable).length+' of '+rows.length+' locations have eligible measurements';box.append(title);
+ const list=document.createElement('ul');rows.forEach(r=>{const li=document.createElement('li');li.textContent=r.name+': '+(r.usable?'Eligible measurement found. ':'Needs correction. ')+r.hints.join(' ');list.append(li)});box.append(list);
+ const note=document.createElement('small');note.textContent='Input checks only. Final calculations and technical interpretation remain subject to server validation and verified payment.';box.append(note);
+}
 async function analyse(){
  if(onCentralNdtCheckout||new URLSearchParams(location.search).get('view')==='payment'){if(window.ndtPaid)await window.ndtPaid.generate(collectInput());else launchMessage('Connecting to payment services. Use Refresh payment status or return to readings.');return}
  const input=collectInput();
- const issue=ndtInputIssue(input);if(issue){launchMessage(issue);return}
+ const issue=ndtInputIssue(input);if(issue){launchMessage(issue);return}showNdtMeasurementHints(input);
  try{sessionStorage.setItem('twd.ndt.draft.v2',JSON.stringify(input));let prior=null;try{prior=JSON.parse(sessionStorage.getItem('twd.ndt.checkout.v2')||'null')}catch{}sessionStorage.setItem('twd.ndt.checkout.v2',JSON.stringify({...(prior||{}),requested:true}));}
  catch{launchMessage('Your browser is blocking session storage. Allow site data to retain your readings before checkout.');return}
  location.assign('payments.html?service=ndt&revision=11#checkout');
@@ -44,4 +68,4 @@ $('add').onclick=()=>{addRow();invalidate()};$('clear').onclick=reset;$('analyse
 reset();
 // Restore the saved form even before the network authentication module loads.
 try{const saved=JSON.parse(sessionStorage.getItem('twd.ndt.draft.v2')||'null');if(saved)restoreDraft(saved)}catch{}
-function restoreDraft(input){if(!input||!Array.isArray(input.rows))return;for(const key of ['project','date','reference','basis','distress'])$(key).value=input[key]|| (key==='distress'?'unknown':'');$('rows').innerHTML='';for(const r of input.rows.slice(0,40)){addRow([r.n,r.raw,r.adj,r.f0,r.l0,r.t0]);const tr=$('rows').lastElementChild;tr.querySelector('select').value=r.method||'Direct';tr.querySelectorAll('input')[6].value=r.iv0||''}if(!$('rows').children.length)addRow()}
+function restoreDraft(input){if(!input||!Array.isArray(input.rows))return;for(const key of ['project','date','reference','basis','distress'])$(key).value=input[key]|| (key==='distress'?'unknown':'');$('rows').innerHTML='';for(const r of input.rows.slice(0,40)){addRow([r.n,r.raw,r.adj,r.f0,r.l0,r.t0]);const tr=$('rows').lastElementChild;tr.querySelector('select').value=r.method||'Direct';tr.querySelectorAll('input')[6].value=r.iv0||''}if(!$('rows').children.length)addRow();showNdtMeasurementHints(collectInput())}
