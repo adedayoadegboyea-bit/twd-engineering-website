@@ -1,0 +1,92 @@
+name: Deploy payment verification and email services
+on:
+  workflow_dispatch:
+    inputs:
+      enable_checkout:
+        description: 'Enable NDT bank transfer and Academy checkout ONLY after verified email sender and bank/admin tests'
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/ndt-paid-analysis.sql'
+      - 'supabase/payment-notifications.sql'
+      - 'supabase/functions/twd-ndt-flutterwave/**'
+      - 'supabase/functions/twd-payment-mail/**'
+      - '.github/workflows/deploy-payment-services.yml'
+permissions:
+  contents: read
+concurrency:
+  group: payment-services-production
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+      PAYMENT_FROM_EMAIL: ${{ vars.PAYMENT_FROM_EMAIL }}
+      PAYMENT_MAIL_CRON_SECRET: ${{ secrets.PAYMENT_MAIL_CRON_SECRET }}
+      ENABLE_CHECKOUT: ${{ inputs.enable_checkout }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply payment schema and check calculations
+        run: |
+          test -n "$SUPABASE_ACCESS_TOKEN" || { echo "::error::Existing production Supabase access token is missing"; exit 1; }
+          python3 - <<'PY'
+          import json, os, urllib.request, urllib.error
+          endpoint='https://api.supabase.com/v1/projects/dawrvqdrnunigmzehhim/database/query'
+          def sql(query):
+              req=urllib.request.Request(endpoint,data=json.dumps({'query':query}).encode(),headers={'Authorization':'Bearer '+os.environ['SUPABASE_ACCESS_TOKEN'],'Content-Type':'application/json'},method='POST')
+              try:
+                  with urllib.request.urlopen(req,timeout=120) as response: return json.load(response)
+              except urllib.error.HTTPError as error:
+                  raise SystemExit('Production SQL request failed with HTTP '+str(error.code)+'; review the project permissions and SQL in the repository.')
+          # Existing Academy v2 data and roles are preserved.
+          ready=sql("select to_regclass('public.twd_academy_payments') is not null as installed, to_regprocedure('public.twd_academy_ready()') is not null as upgraded")
+          if not ready or not ready[0]['installed']:
+              raise SystemExit('Academy base schema is not installed; apply existing academy-setup workflow first.')
+          if not ready[0]['upgraded']:
+              sql(open('supabase/academy-upgrade-v2.sql').read())
+          for path in ['supabase/ndt-paid-analysis.sql','supabase/payment-notifications.sql']:
+              sql(open(path).read()); print('Applied '+path)
+          fixture={"project":"Synthetic deployment check","date":"2026-01-01","reference":"25","basis":"Synthetic test only","distress":"no","rows":[{"n":"C1","raw":"34,36,38,35,36,37,34,38,36","f0":"18","l0":"300","t0":"75","method":"Direct"}]}
+          payload=json.dumps(fixture).replace("'","''")
+          rows=sql("select twd_ndt_private.compute('"+payload+"'::jsonb) as report")
+          r=rows[0]['report']
+          if isinstance(r,str): r=json.loads(r)
+          assert abs(float(r['rows'][0]['v'])-4)<1e-9 and abs(float(r['rows'][0]['median'])-36)<1e-9 and abs(float(r['rows'][0]['short'])-28)<1e-9, 'Calculation check failed'
+          print('Synthetic calculation: 4 km/s, median 36, 28% shortfall')
+          PY
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Deploy server-side payment functions
+        run: |
+          supabase functions deploy twd-ndt-flutterwave --project-ref dawrvqdrnunigmzehhim --no-verify-jwt
+          supabase functions deploy twd-payment-mail --project-ref dawrvqdrnunigmzehhim --no-verify-jwt
+      - name: Configure transactional email secrets if provided
+        run: |
+          if [ -n "$RESEND_API_KEY" ] && [ -n "$PAYMENT_FROM_EMAIL" ] && [ -n "$PAYMENT_MAIL_CRON_SECRET" ]; then
+            umask 077
+            printf 'RESEND_API_KEY=%s\nPAYMENT_FROM_EMAIL=%s\nPAYMENT_MAIL_CRON_SECRET=%s\n' "$RESEND_API_KEY" "$PAYMENT_FROM_EMAIL" "$PAYMENT_MAIL_CRON_SECRET" > "$RUNNER_TEMP/payment-mail.env"
+            supabase secrets set --project-ref dawrvqdrnunigmzehhim --env-file "$RUNNER_TEMP/payment-mail.env"
+            rm -f "$RUNNER_TEMP/payment-mail.env"
+          else
+            echo "::warning::Email secrets not supplied by GitHub; existing Supabase secrets are unchanged."
+          fi
+      - name: Optional explicit production activation
+        if: github.event_name == 'workflow_dispatch' && inputs.enable_checkout
+        run: |
+          test -n "$RESEND_API_KEY" && test -n "$PAYMENT_FROM_EMAIL" && test -n "$PAYMENT_MAIL_CRON_SECRET" || { echo "::error::Configure and verify email sender and retry secret first"; exit 1; }
+          python3 - <<'PY'
+          import os,json,urllib.request
+          endpoint='https://api.supabase.com/v1/projects/dawrvqdrnunigmzehhim/database/query'
+          def query(q):
+              req=urllib.request.Request(endpoint,data=json.dumps({'query':q}).encode(),headers={'Authorization':'Bearer '+os.environ['SUPABASE_ACCESS_TOKEN'],'Content-Type':'application/json'},method='POST')
+              with urllib.request.urlopen(req,timeout=60) as response:return json.load(response)
+          result=query("select exists(select 1 from auth.users u where u.email_confirmed_at is not null and not coalesce(u.is_anonymous,false) and (lower(u.email)='adedayo.adegboyea@gmail.com' or exists(select 1 from public.twd_academy_admins a where a.user_id=u.id) or u.raw_app_meta_data->>'role'='ndt_admin')) as admin_ready")
+          if not result[0]['admin_ready']: raise SystemExit('No verified payment administrator is present')
+          query("begin; update twd_payment_private.settings set email_enabled=true where singleton; update twd_ndt_private.settings set checkout_enabled=true where singleton; commit;")
+          print('Bank-transfer checkout enabled; Flutterwave retains its separately verified setting.')
+          PY
