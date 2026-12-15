@@ -58,9 +58,14 @@ jobs:
           assert abs(float(r['rows'][0]['v'])-4)<1e-9 and abs(float(r['rows'][0]['median'])-36)<1e-9 and abs(float(r['rows'][0]['short'])-28)<1e-9, 'Calculation check failed'
           print('Synthetic calculation: 4 km/s, median 36, 28% shortfall')
           PY
-      - uses: supabase/setup-cli@v1
-        with:
-          version: latest
+      - name: Install pinned Supabase CLI
+        run: |
+          curl --fail --location --retry 3 --retry-all-errors --silent --show-error https://github.com/supabase/cli/releases/download/v3.6.0/supabase_3.6.0_linux_amd64.tar.gz -o "$RUNNER_TEMP/supabase.tar.gz"
+          echo "cbba6a39960ff3b4ca8c8052c0ae41dd150d15f0fa50fe1d86e29e2e96890327  $RUNNER_TEMP/supabase.tar.gz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/supabase-bin"
+          tar -xzf "$RUNNER_TEMP/supabase.tar.gz" -C "$RUNNER_TEMP/supabase-bin" supabase
+          echo "$RUNNER_TEMP/supabase-bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/supabase-bin/supabase" --version
       - name: Deploy server-side payment functions
         run: |
           supabase functions deploy twd-ndt-flutterwave --project-ref dawrvqdrnunigmzehhim --no-verify-jwt --yes
