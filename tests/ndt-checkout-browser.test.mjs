@@ -28,8 +28,8 @@ try{
   await page.locator('#date').fill('2026-01-01');
   await page.getByRole('textbox',{name:'Member',exact:true}).fill('C1');
   await page.getByRole('textbox',{name:'Raw rebound readings'}).fill(guest?'34,36':'34,36,38,35,36,37,34,38,36');
-  await page.click(button);
-  await page.waitForURL('**/payments.html?service=ndt#checkout');
+  if(!guest){await page.evaluate(()=>sessionStorage.setItem('twd.ndt.checkout.v2',JSON.stringify({requested:true})));await page.reload();await page.locator('#ndtContinue').waitFor({state:'visible'});assert.equal(await page.locator('#ndtPayment').isVisible(),false);assert.doesNotMatch(await page.locator('#checkoutStatus').textContent(),/Choose a payment method/);await page.click('#ndtContinue')}else await page.click(button);
+  await page.waitForURL('**/payments.html?service=ndt&revision=11#checkout');
   if(guest){
    await page.locator('#ndtLogin').waitFor({state:'visible'});
    assert.equal(await page.locator('#ndtLogin').getAttribute('href'),'account.html?next=ndt');
@@ -42,6 +42,8 @@ try{
   assert.match(await page.locator('#ndtBanks').textContent(),/6365401118/);
   assert.match(await page.locator('#ndtBanks').textContent(),/0040278142/);
   assert.equal(await page.locator('#ndtPayProject').textContent(),'Synthetic browser test');
+  assert.equal(await page.locator('#ndtContinue').isVisible(),false);
+  assert.match(await page.locator('#checkoutStatus').textContent(),/Choose a payment method/);
   assert.equal(await page.locator('#paymentDirectory').isVisible(),false);
   assert.equal(await page.locator('#inputs').isVisible(),false);
   const prepared=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('mockPrepared')));
