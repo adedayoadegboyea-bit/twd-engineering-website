@@ -11,9 +11,9 @@ const recoveryLinkDetected=/(?:^|[&#])type=recovery(?:&|$)/i.test(window.locatio
 let recoveryMode=recoveryLinkDetected,currentUser=null;
 const returnParams=new URLSearchParams(location.search),nextPage=returnParams.get('next'),returnId=returnParams.get('id')||'',returnService=returnParams.get('service')||'';
 const validId=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(returnId);
-const returnRoute=nextPage==='ndt'?'payments.html?service=ndt&revision=11#checkout':nextPage==='ndt-report'&&validId?'ndt-analysis.html?report_id='+returnId+'#report':nextPage==='payment-review'&&validId&&['ndt','academy'].includes(returnService)?'payment-review.html?service='+returnService+'&id='+returnId:nextPage==='academy'?'professional-academy.html#payment':null;
+const returnRoute=nextPage==='ndt'?'payments.html?service=ndt&revision=11#checkout':nextPage==='ndt-report'&&validId?'ndt-analysis.html?report_id='+returnId+'#report':nextPage==='payment-review'&&validId&&['ndt','academy'].includes(returnService)?'payment-review.html?service='+returnService+'&id='+returnId:nextPage==='academy'?'professional-academy.html#payment':nextPage==='learning'?'knowledge/classes.html#tutor':null;
 const ndtReturn=!!returnRoute;
-if(returnRoute){document.querySelector('.account-hero p').textContent='Sign in to continue to your TW&D payment or purchased service. Your existing account and access are retained.';}
+if(returnRoute){document.querySelector('.account-hero p').textContent='Sign in to continue to your TW&D service or learning centre. Your existing account and access are retained.';}
 function returnToNdt(){if(recoveryMode||!returnRoute)return false;location.replace(returnRoute);return true;}
 function msg(text,type=""){status.textContent=text;status.className="account-status show "+type}
 function pmsg(text,type=""){portalStatus.textContent=text;portalStatus.className="portal-status show "+type}
