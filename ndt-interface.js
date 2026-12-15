@@ -35,7 +35,7 @@ async function analyse(){
  const issue=ndtInputIssue(input);if(issue){launchMessage(issue);return}
  try{sessionStorage.setItem('twd.ndt.draft.v2',JSON.stringify(input));let prior=null;try{prior=JSON.parse(sessionStorage.getItem('twd.ndt.checkout.v2')||'null')}catch{}sessionStorage.setItem('twd.ndt.checkout.v2',JSON.stringify({...(prior||{}),requested:true}));}
  catch{launchMessage('Your browser is blocking session storage. Allow site data to retain your readings before checkout.');return}
- location.assign('payments.html?service=ndt#checkout');
+ location.assign('payments.html?service=ndt&revision=11#checkout');
 }
 document.body.classList.toggle('checkout-view',onCentralNdtCheckout||new URLSearchParams(location.search).get('view')==='payment');
 $('ndtPayNow').onclick=analyse;
