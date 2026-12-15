@@ -123,6 +123,8 @@ begin
  if uid is null or coalesce(auth.jwt()->>'is_anonymous','false')='true' or not exists(select 1 from auth.users where id=uid and email_confirmed_at is not null) then raise exception 'Verified sign-in required';end if;
  admin:=twd_ndt_private.is_admin();
  enabled:=coalesce((select checkout_enabled from twd_ndt_private.settings where singleton),false);
+ -- A new checkout requires the transaction-email workflow as well as bank verification.
+ if to_regclass('twd_payment_private.settings') is null then enabled:=false; else enabled:=enabled and coalesce((select email_enabled from twd_payment_private.settings where singleton),false); end if;
  if p_action='status' then
  return jsonb_build_object('ready',enabled,'version',3,'flutterwave',coalesce((select flutterwave_enabled from twd_ndt_private.settings where singleton),false),'online_checkout',(select id from twd_ndt_private.checkouts where user_id=uid and submitted_order is null and gateway_started_at is not null order by gateway_started_at desc limit 1),'admin',admin,'orders',coalesce((select jsonb_agg(to_jsonb(q) order by q.created_at desc) from (select id,amount,bank,reference,payer,paid_on,status,created_at,review_note,generated_at from twd_ndt_private.orders where user_id=uid order by created_at desc limit 100) q),'[]'::jsonb));
  elsif p_action='validate' then
