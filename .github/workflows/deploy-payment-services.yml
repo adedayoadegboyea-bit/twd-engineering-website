@@ -58,6 +58,15 @@ jobs:
           if isinstance(r,str): r=json.loads(r)
           assert abs(float(r['rows'][0]['v'])-4)<1e-9 and abs(float(r['rows'][0]['median'])-36)<1e-9 and abs(float(r['rows'][0]['short'])-28)<1e-9, 'Calculation check failed'
           print('Synthetic calculation: 4 km/s, median 36, 28% shortfall')
+          for mode, fields, expected in [
+              ('rebound',{'raw':'34,36,38,35,36,37,34,38,36'},('r',36)),
+              ('upv',{'l0':'300','t0':'75','method':'Direct'},('v',4)),
+              ('other',{'other':'-325'},('other',-325))]:
+              sample={'project':'Synthetic method test','date':'2026-01-01','test_mode':mode,'other_kind':'halfcell','other_basis':'Synthetic electrode test','rows':[{'n':'C1',**fields}]}
+              check=sql("select twd_ndt_private.compute('"+json.dumps(sample).replace("'","''")+"'::jsonb) as report")[0]['report']
+              if isinstance(check,str): check=json.loads(check)
+              assert float(check['rows'][0][expected[0]])==expected[1], 'Method check failed: '+mode
+              print('PASS selected instrument: '+mode)
           sql(open('supabase/payment-rollback-test.sql').read())
           print('Rollback test passed: NDT and Academy checkout, evidence, approval, account isolation, notification queue and paid access; no payments or test accounts retained.')
           PY
