@@ -1,0 +1,27 @@
+name: NDT payment browser checks
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ndt-analysis.html'
+      - 'ndt-interface.js'
+      - 'ndt-payment.js'
+      - 'payments.html'
+      - 'account-portal.js'
+      - 'tests/ndt-checkout-browser.test.mjs'
+      - '.github/workflows/ndt-checkout-checks.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checkout-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/ndt-checkout-browser.test.mjs
