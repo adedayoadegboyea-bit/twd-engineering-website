@@ -9,7 +9,7 @@ const mock=`export function createClient(){const session=()=>sessionStorage.getI
 return {auth:{getSession:async()=>({data:{session:session()}}),onAuthStateChange:()=>({}),signOut:async()=>({})},functions:{invoke:async()=>({data:{ok:true}})},rpc:async(name,{p_action:a,p})=>{
 if(name!=='twd_ndt_service')return {error:{message:'unexpected RPC'}};
 if(a==='status'){const submitted=sessionStorage.getItem('mockSubmitted');return {data:{ready:true,version:3,admin:false,orders:submitted?[{id:'test-order',amount:20000,bank:'Moniepoint',reference:'TEST-ONLY',paid_on:'2026-01-01',status:'pending'}]:[]}}}
-if(a==='validate')return {data:{valid:true}};
+if(a==='validate'){if(p.input.rows.some(r=>r.raw==='34,36'))return {error:{message:'No usable measurements; correct inputs before generating the report',code:'P0001'}};return {data:{valid:true}}}
 if(a==='prepare'){sessionStorage.setItem('mockPrepared',JSON.stringify(p.input));return {data:{id:'test-checkout',amount:20000,currency:'NGN',project:p.input.project,recipient:'TW&D ENGINEERING CONSULT & SERVICES LTD',flutterwave:false,accounts:[{bank:'Moniepoint',number:'6365401118'},{bank:'Premium Trust Bank',number:'0040278142'}]}}}
 if(a==='submit'){if(p.checkout_id!=='test-checkout'||!p.receipt_base64)return {error:{message:'bad evidence'}};sessionStorage.setItem('mockSubmitted','yes');return {data:{id:'test-order',status:'pending'}}}
 return {error:{message:'unexpected '+a}}}}}`;
@@ -27,7 +27,7 @@ try{
   await page.locator('#project').fill('Synthetic browser test');
   await page.locator('#date').fill('2026-01-01');
   await page.getByRole('textbox',{name:'Member',exact:true}).fill('C1');
-  await page.getByRole('textbox',{name:'Raw rebound readings'}).fill('34,36,38,35,36,37,34,38,36');
+  await page.getByRole('textbox',{name:'Raw rebound readings'}).fill(guest?'34,36':'34,36,38,35,36,37,34,38,36');
   await page.click(button);
   await page.waitForURL('**/payments.html?service=ndt#checkout');
   if(guest){
@@ -36,6 +36,7 @@ try{
    await page.evaluate(()=>sessionStorage.removeItem('mockGuest'));
    await page.reload();
   }
+  if(guest){await page.locator('#checkoutStatus').filter({hasText:'No usable measurements'}).waitFor();assert.equal(await page.locator('#ndtPayment').isVisible(),false);await page.click('#ndtEditHere');await page.getByRole('textbox',{name:'Raw rebound readings'}).fill('34,36,38,35,36,37,34,38,36');await page.click('#analyse');}
   await page.locator('#ndtPayment').waitFor({state:'visible'});
   assert.match(await page.locator('#ndtAmount').textContent(),/20,000/);
   assert.match(await page.locator('#ndtBanks').textContent(),/6365401118/);
