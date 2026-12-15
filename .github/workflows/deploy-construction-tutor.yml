@@ -1,0 +1,48 @@
+name: Deploy construction AI tutor
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/functions/construction-tutor/**'
+      - 'supabase/construction-tutor-setup.sql'
+      - 'scripts/construction-tutor-live-test.py'
+      - '.github/workflows/deploy-construction-tutor.yml'
+permissions:
+  contents: read
+concurrency:
+  group: construction-tutor
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install isolated tutor quota
+        run: |
+          test -n "$SUPABASE_ACCESS_TOKEN" || { echo "::error::Supabase deployment credential missing"; exit 1; }
+          python3 - <<'PY'
+          import urllib.request,urllib.error,json,os
+          url='https://api.supabase.com/v1/projects/dawrvqdrnunigmzehhim/database/query'
+          q=open('supabase/construction-tutor-setup.sql').read()
+          req=urllib.request.Request(url,data=json.dumps({'query':q}).encode(),headers={'Authorization':'Bearer '+os.environ['SUPABASE_ACCESS_TOKEN'],'Content-Type':'application/json'},method='POST')
+          try:
+              with urllib.request.urlopen(req,timeout=60) as r: json.load(r)
+          except urllib.error.HTTPError as e:
+              raise SystemExit('Tutor quota installation failed HTTP '+str(e.code))
+          print('PASS isolated tutor quota installed')
+          PY
+      - name: Install pinned Supabase CLI
+        run: |
+          curl --fail --location --retry 3 --retry-all-errors --silent --show-error https://github.com/supabase/cli/releases/download/v3.6.0/supabase_3.6.0_linux_amd64.tar.gz -o "$RUNNER_TEMP/supabase.tar.gz"
+          echo "cbba6a39960ff3b4ca8c8052c0ae41dd150d15f0fa50fe1d86e29e2e96890327  $RUNNER_TEMP/supabase.tar.gz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/supabase-bin"
+          tar -xzf "$RUNNER_TEMP/supabase.tar.gz" -C "$RUNNER_TEMP/supabase-bin" supabase
+          echo "$RUNNER_TEMP/supabase-bin" >> "$GITHUB_PATH"
+      - name: Deploy live teaching function
+        run: supabase functions deploy construction-tutor --project-ref dawrvqdrnunigmzehhim --no-verify-jwt --yes
+      - name: Test real AI response and authenticated access
+        run: python3 scripts/construction-tutor-live-test.py
