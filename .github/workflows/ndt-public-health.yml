@@ -1,0 +1,37 @@
+name: Check public NDT checkout
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ndt-public-health.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  public-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect deployed website version
+        run: |
+          python3 - <<'PY'
+          import urllib.request, time, os
+          root='https://twdengineeringconsult.com/'
+          failed=[]
+          for path,markers in [
+              ('payments.html?service=ndt',['Correct readings here','ndt-payment.js?v=10','ndtPayForm']),
+              ('ndt-payment.js?v=10',['function checkoutError','async function resumeCheckout']),
+              ('ndt-analysis.html',['ndt-interface.js?v=2','ndt-payment.js?v=10']),
+              ('account-portal.js?v=payment-return-4',['payments.html?service=ndt#checkout'])]:
+              try:
+                  url=root+path+('&' if '?' in path else '?')+'check='+os.environ['GITHUB_RUN_ID']
+                  req=urllib.request.Request(url,headers={'Cache-Control':'no-cache','User-Agent':'Mozilla/5.0 TW&D public deployment check'})
+                  with urllib.request.urlopen(req,timeout=20) as res: content=res.read().decode('utf-8')
+                  if not all(m in content for m in markers): raise Exception('Version mismatch')
+                  print('PASS '+path)
+              except Exception as e:
+                  print('FAIL '+path+': '+str(e))
+                  failed.append(path)
+          if failed: raise SystemExit('Public assets unavailable or stale')
+          PY
