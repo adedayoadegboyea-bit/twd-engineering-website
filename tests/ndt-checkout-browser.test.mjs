@@ -36,7 +36,7 @@ try{
    await page.evaluate(()=>sessionStorage.removeItem('mockGuest'));
    await page.reload();
   }
-  if(guest){await page.locator('#checkoutStatus').filter({hasText:'No usable measurements'}).waitFor();assert.equal(await page.locator('#ndtPayment').isVisible(),false);await page.click('#ndtEditHere');await page.getByRole('textbox',{name:'Raw rebound readings'}).fill('34,36,38,35,36,37,34,38,36');await page.click('#analyse');}
+  if(guest){await page.locator('#checkoutStatus').filter({hasText:'No usable measurements'}).waitFor();assert.equal(await page.locator('#ndtPayment').isVisible(),false);assert.match(await page.locator('#ndtMeasurementHints').textContent(),/2 reading\(s\) entered/);await page.click('#ndtEditHere');await page.getByRole('textbox',{name:'Raw rebound readings'}).fill('34,36,38,35,36,37,34,38,36');await page.click('#analyse');}
   await page.locator('#ndtPayment').waitFor({state:'visible'});
   assert.match(await page.locator('#ndtAmount').textContent(),/20,000/);
   assert.match(await page.locator('#ndtBanks').textContent(),/6365401118/);
