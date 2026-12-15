@@ -207,6 +207,9 @@ function doPost(e) {
     const data = parseRequest_(e);
 
     if (data.action === "subscribe") return handleSubscription_(data);
+    if (data.action === "subscription_evidence_status") return marketplacePaymentEvidence_(data,"status");
+    if (data.action === "subscription_evidence_submit") return marketplacePaymentEvidence_(data,"submit");
+    if (data.action === "admin_subscription_evidence") return marketplacePaymentEvidence_(data,"admin");
     if (data.action === "admin_login") return handleAdminLogin_(data);
     if (data.action === "admin_logout") return handleAdminLogout_(data);
     if (data.action === "admin_subscriptions") return handleAdminSubscriptions_(data);
@@ -1069,6 +1072,50 @@ function handleAdminRemoveAccount_(data){
   }finally{lock.releaseLock();}
 }
 
+// Receipt evidence is private to the existing Marketplace database and signed-in administrators.
+function marketplacePaymentEvidence_(data,action){
+ const admin=action==="admin";
+ const user=admin?null:requireSession_(data.sessionToken);
+ if(admin)requireAdminSession_(data.adminSessionToken);
+ const id=String(data.subscriptionId||"").trim();
+ if(!/^TWS-[0-9]{8}-[0-9]{6}-[0-9]{4}$/.test(id))throw new Error("Invalid subscription reference.");
+ const props=PropertiesService.getScriptProperties(),ss=SpreadsheetApp.openById(props.getProperty("SHEET_ID")||props.getProperty("MARKETPLACE_SPREADSHEET_ID"));
+ const sh=ss.getSheetByName(CONFIG.SUBSCRIPTION_SHEET_NAME);if(!sh)throw new Error("Subscription service unavailable.");
+ const vals=sh.getDataRange().getValues(),ix={};vals[0].forEach((v,i)=>ix[String(v)]=i);
+ const row=vals.findIndex((r,i)=>i>0&&String(r[ix["Subscription ID"]])===id);
+ if(row<1||(!admin&&String(vals[row][ix.Email]).toLowerCase()!==String(user.email).toLowerCase()))throw new Error("Subscription not found for this account.");
+ const plan=String(vals[row][ix.Plan]),p=plan.toLowerCase();
+ const amount=p.indexOf("starter")===0?5000:p.indexOf("business")===0?15000:p.indexOf("pro")===0?30000:0;
+ if(!amount)throw new Error("Unrecognized subscription plan.");
+ const st=String(vals[row][ix.Status]).toUpperCase();
+ const ev=getOrCreateSheet_(ss,"Marketplace Payment Evidence",["Subscription ID","MIME","Transfer Reference","Chunk","Data"]);
+ const read=()=>ev.getDataRange().getValues().slice(1).filter(r=>String(r[0])===id);
+ if(action==="status"){const rows=read();return json({ok:true,id,amount,plan,status:st,method:String(vals[row][ix["Payment Method"]]),hasReceipt:rows.length>0,reference:rows.length?String(rows[0][2]).replace(/^ref:/,""):"",accounts:[{bank:"Moniepoint",number:"6365401118"},{bank:"Premium Trust Bank",number:"0040278142"}],recipient:"TW&D ENGINEERING CONSULT & SERVICES LTD"});}
+ if(admin){const rows=read().sort((a,b)=>Number(a[3])-Number(b[3]));if(!rows.length)throw new Error("No evidence has been submitted.");return json({ok:true,type:String(rows[0][1]),base64:rows.map(r=>String(r[4]).replace(/^b64:/,"")).join("")});}
+ if(st==="APPROVED"||st==="REJECTED")throw new Error("This subscription has already been reviewed.");
+ const mime=String(data.receiptType||""),base=String(data.receiptBase64||""),ref=String(data.reference||"").trim();
+ if(!["image/jpeg","image/png","application/pdf"].includes(mime)||base.length<12||base.length>2796304||!/^[A-Za-z0-9+/]+={0,2}$/.test(base)||ref.length<6||ref.length>120)throw new Error("Attach a valid receipt up to 2 MB and enter the transaction reference.");
+ const bytes=Utilities.base64Decode(base),sig=bytes.slice(0,8).map(b=>("0"+((b+256)%256).toString(16)).slice(-2)).join("");
+ if(bytes.length>2097152||!(mime==="image/jpeg"&&sig.startsWith("ffd8ff")||mime==="image/png"&&sig==="89504e470d0a1a0a"||mime==="application/pdf"&&sig.startsWith("255044462d")))throw new Error("Invalid receipt file.");
+ const lock=LockService.getScriptLock();lock.waitLock(20000);
+ try{
+  const current=String(sh.getRange(row+1,ix.Status+1).getValue()).toUpperCase();
+  if(current==="APPROVED"||current==="REJECTED")throw new Error("This subscription has already been reviewed.");
+  const existing=read();
+  if(existing.length)return json({ok:true,id,status:"PAYMENT_PENDING",message:"Payment evidence already received. Do not pay again."});
+  const canonical=ref.toLowerCase().replace(/\s+/g,"");
+  if(ev.getDataRange().getValues().slice(1).some(r=>String(r[0])!==id&&String(r[2]).replace(/^ref:/,"").toLowerCase().replace(/\s+/g,"")===canonical))throw new Error("Payment reference already submitted. Contact management.");
+  const chunks=[];for(let i=0;i<base.length;i+=30000)chunks.push([id,mime,"ref:"+ref,i/30000,"b64:"+base.slice(i,i+30000)]);
+  ev.getRange(ev.getLastRow()+1,1,chunks.length,5).setValues(chunks);
+  // Store the actual bank reference as literal text, not a spreadsheet formula.
+  sh.getRange(row+1,ix["Payment Reference"]+1).setNumberFormat("@").setValue(ref.match(/^[=+\-@]/)?"'"+ref:ref);
+ }finally{lock.releaseLock();}
+ const url="https://twdengineeringconsult.com/marketplace-admin.html?subscription="+encodeURIComponent(id);
+ try{MailApp.sendEmail({to:CONFIG.MANAGEMENT_EMAIL,subject:"TW&D — Marketplace payment evidence received "+id,body:"Subscription: "+id+"\nPlan: "+plan+"\nAmount: NGN "+amount+"\nApplicant: "+user.email+"\nTransaction reference: "+ref+"\n\nReview evidence and confirm bank credit: "+url,htmlBody:'<h2>Marketplace payment acknowledgement required</h2><p>Subscription: '+escapeHtml_(id)+'</p><p>Amount: NGN '+amount+'</p><p>Applicant: '+escapeHtml_(user.email)+'</p><p>Reference: '+escapeHtml_(ref)+'</p><p><a href="'+url+'">Review evidence / acknowledge payment</a></p><p>Sign in as administrator and independently verify the credited amount.</p>',replyTo:CONFIG.REPLY_TO});}catch(e){console.error("Evidence notification failed");}
+ try{MailApp.sendEmail({to:user.email,subject:"TW&D — payment evidence received "+id,body:"Your payment evidence for "+plan+" has been received. Wait for management to confirm the actual credit. Do not pay twice.\n\nCheck status: https://twdengineeringconsult.com/marketplace-payment.html?subscription="+encodeURIComponent(id),replyTo:CONFIG.REPLY_TO});}catch(e){console.error("Applicant notification failed");}
+ return json({ok:true,id,status:"PAYMENT_PENDING",message:"Evidence recorded. Wait for management acknowledgement; do not pay again."});
+}
+
 function handleAdminSubscriptions_(data) {
   requireAdminSession_(data.adminSessionToken);
   const props=PropertiesService.getScriptProperties();
@@ -1118,6 +1165,8 @@ function handleAdminSubscriptionUpdate_(data) {
   if(currentStatus==="APPROVED") throw new Error("This subscription is already approved.");
   if(currentStatus==="REJECTED") throw new Error("This subscription was already rejected. Create a new request if needed.");
   const notes=clean_(data.adminNotes||"").slice(0,500);
+  const evidenceSheet=ss.getSheetByName("Marketplace Payment Evidence");
+  if(decision==="approve"&&String(rows[row-1][ix["Payment Method"]]||"").toLowerCase()==="bank_transfer"&&(!evidenceSheet||!evidenceSheet.getDataRange().getValues().slice(1).some(r=>String(r[0])===id)))throw new Error("Bank transfer evidence must be submitted before acknowledgement.");
   if(decision==="approve"){
     sh.getRange(row,ix.Status+1).setValue("APPROVED");
     sh.getRange(row,ix["Payment Status"]+1).setValue("PAYMENT_CONFIRMED");
@@ -1134,7 +1183,7 @@ function handleAdminSubscriptionUpdate_(data) {
   if(sellerEmail){
     try{MailApp.sendEmail({to:sellerEmail,subject:"TW&D Marketplace Subscription "+(decision==="approve"?"Approved":"Not Approved")+" - "+id,
       body:decision==="approve"
-        ? "Your TW&D Marketplace subscription payment has been confirmed by management and your subscription is now approved.\n\nReference: "+id+"\nPlan: "+String(rows[row-1][ix.Plan]||"")+"\n\nThank you.\nTW&D Engineering Consult & Services Ltd"
+        ? "Your TW&D Marketplace subscription payment has been confirmed by management and your subscription is now approved.\n\nReference: "+id+"\nPlan: "+String(rows[row-1][ix.Plan]||"")+"\n\nOpen your subscription: https://twdengineeringconsult.com/marketplace-payment.html?subscription="+encodeURIComponent(id)+"\n\nThank you.\nTW&D Engineering Consult & Services Ltd"
         : "Your TW&D Marketplace subscription request was not approved. Please contact TW&D management for clarification.\n\nReference: "+id+"\nManagement note: "+notes+"\n\nTW&D Engineering Consult & Services Ltd",
       replyTo:CONFIG.REPLY_TO});}catch(mailError){console.error("Subscription decision email failed:",mailError);}
   }
@@ -1450,7 +1499,7 @@ function safeSendSubscriptionManagement_(data) {
         "\nPayment Reference: " + (data.paymentReference || "Not supplied") +
         "\n\n" +
 
-        "STATUS: PAYMENT PENDING"
+        "STATUS: PAYMENT PENDING\n\nReview this subscription: https://twdengineeringconsult.com/marketplace-admin.html?subscription="+encodeURIComponent(data.subscriptionId)
     });
 
   } catch (error) {
