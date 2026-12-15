@@ -63,8 +63,8 @@ jobs:
           version: latest
       - name: Deploy server-side payment functions
         run: |
-          supabase functions deploy twd-ndt-flutterwave --project-ref dawrvqdrnunigmzehhim --no-verify-jwt
-          supabase functions deploy twd-payment-mail --project-ref dawrvqdrnunigmzehhim --no-verify-jwt
+          supabase functions deploy twd-ndt-flutterwave --project-ref dawrvqdrnunigmzehhim --no-verify-jwt --yes
+          supabase functions deploy twd-payment-mail --project-ref dawrvqdrnunigmzehhim --no-verify-jwt --yes
       - name: Configure transactional email secrets if provided
         run: |
           if [ -n "$RESEND_API_KEY" ] && [ -n "$PAYMENT_FROM_EMAIL" ] && [ -n "$PAYMENT_MAIL_CRON_SECRET" ]; then
