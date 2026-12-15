@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {chapters} from '../knowledge/chapters.mjs';
 import {courses} from '../knowledge/training-courses.mjs';
-import {buildBook,buildTrainingCourse,trainingFigure} from '../knowledge/pdf.mjs';
+import {buildBook,buildTrainingCourse,trainingFigure,buildTutorNotes} from '../knowledge/pdf.mjs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url));
 function check(result,n){
  const pdf=new TextDecoder().decode(result.bytes);
@@ -38,4 +38,17 @@ test('15 practical classes, valid PDFs, site photo paths and direct first-five d
  assert(read('knowledge/index.html').toString().includes('classes.html'));
  assert(read('sitemap.xml').toString().includes('/knowledge/classes.html'));
  for(const c of courses){assert(c.steps.length>=4&&c.quiz.length>=2&&c.terms.length>=3);assert(trainingFigure(c.figure).includes('<svg'));assert(read('assets/'+c.photo).length>0);const b=buildTrainingCourse(c);check(b,b.pages);assert(b.pages>=4);if(courses.indexOf(c)<5){assert(html.includes('downloads/'+b.filename));assert.deepEqual(Buffer.from(b.bytes),read('knowledge/downloads/'+b.filename));}}
+});
+
+test('AI tutor has a matching course context, secure route, and downloadable study notes',()=>{
+ const raw=read('supabase/functions/construction-tutor/course-context.ts').toString();
+ const context=JSON.parse(raw.slice(raw.indexOf(' = ')+3,raw.lastIndexOf(';')));
+ assert.equal(Object.keys(context).length,15);
+ for(const c of courses){assert.equal(context[c.id].title,c.title);assert.deepEqual(context[c.id].steps,c.steps);}
+ const notes=buildTutorNotes('Setting out a building',[{role:'user',content:'How do I check a 6 m by 8 m rectangle?'},{role:'assistant',content:'The diagonal is 10 m. This is a teaching example, not a survey approval.'}]);
+ check(notes,notes.pages);
+ assert(read('knowledge/classes.html').toString().includes('tutor.mjs?v=2'));
+ assert(read('knowledge/training.mjs').toString().includes('data-tutor'));
+ assert(read('account-portal.js').toString().includes("nextPage==='learning'?'knowledge/classes.html#tutor'"));
+ assert(!read('knowledge/tutor.mjs').toString().includes('OPENAI_API_KEY'));
 });
