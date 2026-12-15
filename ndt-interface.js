@@ -18,12 +18,21 @@ $('report').innerHTML='<h2>2. Verified-payment preliminary NDT report</h2><p><st
 }
 function collectInput(){return {project:$('project').value,date:$('date').value,reference:$('reference').value,basis:$('basis').value,distress:$('distress').value,rows:Array.from($('rows').children).map(tr=>{const [n,raw,adj,f0,l0,t0,method,iv0]=Array.from(tr.querySelectorAll('input,select')).map(e=>e.value);return {n,raw,adj,f0,l0,t0,method,iv0}}).filter(r=>[r.n,r.raw,r.adj,r.f0,r.l0,r.t0,r.iv0].some(Boolean))}}
 const onCentralNdtCheckout=location.pathname.endsWith('/payments.html')&&new URLSearchParams(location.search).get('service')==='ndt';
-function launchMessage(message){const msg=$('ndtLaunchStatus');if(msg)msg.textContent=message;const target=$('checkoutStatus');if(target)target.textContent=message;}
+function launchMessage(message){const msg=$('ndtLaunchStatus');if(msg){msg.textContent=message;msg.scrollIntoView({block:'nearest'});}const target=$('checkoutStatus');if(target)target.textContent=message;}
+// Match the server's minimum input requirements without inventing strength correlations.
+function ndtInputIssue(input){
+ if(!input.project.trim()||!input.date||!input.rows.length||input.rows.some(r=>!r.n.trim()))return 'Enter the project name, actual test date and a member ID for every test location.';
+ if(input.rows.length>40)return 'Enter no more than 40 test locations per report.';
+ if(new Set(input.rows.map(r=>r.n.trim().toLowerCase())).size!==input.rows.length)return 'Member IDs must be unique (for example C1, C2 and B1).';
+ if(input.reference!==''&&(!Number.isFinite(Number(input.reference))||Number(input.reference)<=0||Number(input.reference)>300))return 'Reference strength must be greater than 0 and no more than 300 MPa, or leave it blank.';
+ if(input.reference!==''&&!input.basis.trim())return 'Enter the documented strength correlation / comparison basis, or clear the optional reference strength. A design strength alone cannot establish in-situ strength.';
+ if(!input.rows.some(r=>r.raw.trim()||r.f0||r.l0||r.t0||r.iv0))return 'Enter at least one actual rebound, UPV or documented strength measurement.';
+ return '';
+}
 async function analyse(){
  if(onCentralNdtCheckout||new URLSearchParams(location.search).get('view')==='payment'){if(window.ndtPaid)await window.ndtPaid.generate(collectInput());else launchMessage('Connecting to payment services. Use Refresh payment status or return to readings.');return}
  const input=collectInput();
- if(!input.project.trim()||!input.date||!input.rows.length||input.rows.some(r=>!r.n.trim())){launchMessage('Enter the project name, test date and member ID for every reading.');return}
- if(!input.rows.some(r=>r.raw||r.f0||r.l0||r.iv0)){launchMessage('Enter at least one actual test measurement.');return}
+ const issue=ndtInputIssue(input);if(issue){launchMessage(issue);return}
  try{sessionStorage.setItem('twd.ndt.draft.v2',JSON.stringify(input));let prior=null;try{prior=JSON.parse(sessionStorage.getItem('twd.ndt.checkout.v2')||'null')}catch{}sessionStorage.setItem('twd.ndt.checkout.v2',JSON.stringify({...(prior||{}),requested:true}));}
  catch{launchMessage('Your browser is blocking session storage. Allow site data to retain your readings before checkout.');return}
  location.assign('payments.html?service=ndt#checkout');
@@ -33,4 +42,6 @@ $('ndtPayNow').onclick=analyse;
 function printMode(mode){document.body.classList.remove('print-guide','print-report');document.body.classList.add('print-'+mode);window.print()}window.addEventListener('afterprint',()=>document.body.classList.remove('print-guide','print-report'));
 $('add').onclick=()=>{addRow();invalidate()};$('clear').onclick=reset;$('analyse').onclick=analyse;$('inputs').addEventListener('input',invalidate);$('printGuide').onclick=()=>printMode('guide');
 reset();
+// Restore the saved form even before the network authentication module loads.
+try{const saved=JSON.parse(sessionStorage.getItem('twd.ndt.draft.v2')||'null');if(saved)restoreDraft(saved)}catch{}
 function restoreDraft(input){if(!input||!Array.isArray(input.rows))return;for(const key of ['project','date','reference','basis','distress'])$(key).value=input[key]|| (key==='distress'?'unknown':'');$('rows').innerHTML='';for(const r of input.rows.slice(0,40)){addRow([r.n,r.raw,r.adj,r.f0,r.l0,r.t0]);const tr=$('rows').lastElementChild;tr.querySelector('select').value=r.method||'Direct';tr.querySelectorAll('input')[6].value=r.iv0||''}if(!$('rows').children.length)addRow()}
