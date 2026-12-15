@@ -24,6 +24,7 @@ try{
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base+'/ndt-analysis.html');
   if(guest)await page.evaluate(()=>sessionStorage.setItem('mockGuest','yes'));
+  await page.selectOption('#testMode','upv');assert.equal(await page.getByRole('textbox',{name:'Raw rebound readings'}).isVisible(),false);await page.selectOption('#testMode','rebound');assert.equal(await page.getByRole('spinbutton',{name:'Path mm'}).isVisible(),false);await page.selectOption('#testMode','other');assert.equal(await page.getByRole('spinbutton',{name:'Other measured value'}).isVisible(),true);await page.selectOption('#testMode','combined');
   await page.locator('#project').fill('Synthetic browser test');
   await page.locator('#date').fill('2026-01-01');
   await page.getByRole('textbox',{name:'Member',exact:true}).fill('C1');
