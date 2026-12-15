@@ -125,13 +125,15 @@ function referencePage(num){
  y=p.block(M,y+7,'Use the project-adopted building regulations, structural and geotechnical standards, material specifications, inspection plan and qualified professionals. The examples do not prescribe minimum sizes, bar spacings, prop spacing or safe excavation geometry.',CW,10.5,14,ink);
  if(y>786)throw Error('References overflow');return p;
 }
-function pdf(pages,title){
+function pdf(pages,title,photo=null){
  const objects=['<< /Type /Catalog /Pages 2 0 R >>','', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'];
+ let photoResource='';
+ if(photo&&Number.isInteger(photo.width)&&Number.isInteger(photo.height)&&/^[a-f0-9]+>$/.test(photo.hex)){const id=objects.length+1;objects.push('<< /Type /XObject /Subtype /Image /Width '+photo.width+' /Height '+photo.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter [/ASCIIHexDecode /DCTDecode] /Length '+photo.hex.length+' >>\nstream\n'+photo.hex+'\nendstream');photoResource=' /XObject << /SitePhoto '+id+' 0 R >>';}
  const kids=[];
  for(const p of pages){
   const content=p.ops.join('\n')+'\n',id=objects.length+1,kid=id+1;
   objects.push('<< /Length '+content.length+' >>\nstream\n'+content+'endstream');
-  objects.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+W+' '+H+'] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '+id+' 0 R >>');kids.push(kid+' 0 R');
+  objects.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+W+' '+H+'] /Resources << /Font << /F1 3 0 R /F2 4 0 R >>'+photoResource+' >> /Contents '+id+' 0 R >>');kids.push(kid+' 0 R');
  }
  objects[1]='<< /Type /Pages /Kids ['+kids.join(' ')+'] /Count '+pages.length+' >>';
  const info=objects.length+1;objects.push('<< /Title ('+esc(title)+') /Author (TW&D Engineering Consult & Services Ltd) /Subject (Illustrated construction education) /Creator (TW&D Knowledge Centre) >>');
@@ -151,4 +153,31 @@ export function buildBook(chapterId='all',lessonIndex=null){
  let number=3;for(const {ch,lessons} of selection){for(const lesson of lessons){pages.push(lessonPage(ch,lesson,ch.pages.indexOf(lesson),number++));}}
  pages.push(referencePage(number));
  return {bytes:pdf(pages,title),pages:pages.length,filename:'TWD-'+chapterId+(lessonIndex!==null?'-lesson-'+(lessonIndex+1):chapterId==='all'?'-construction-handbook':'')+'.pdf'};
+}
+
+// The teaching class uses the same vector figure library as the existing handbook.
+export function trainingFigure(kind){
+ const escape=s=>String(s).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
+ const pieces=[];const d={r:(x,y,w,h,f,s,l)=>pieces.push('<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+(f||'none')+'" stroke="'+(s||'none')+'" stroke-width="'+(l||.7)+'"/>'),l:(x,y,x2,y2,s,l)=>pieces.push('<line x1="'+x+'" y1="'+y+'" x2="'+x2+'" y2="'+y2+'" stroke="'+(s||ink)+'" stroke-width="'+(l||1)+'"/>'),p:(pts,f,s,l)=>pieces.push('<polygon points="'+pts.map(v=>v.join(',')).join(' ')+'" fill="'+(f||'none')+'" stroke="'+(s||ink)+'" stroke-width="'+(l||1)+'"/>'),c:(x,y,r,f,s)=>pieces.push('<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+(f||'none')+'" stroke="'+(s||ink)+'"/>'),t:(x,y,t,size=9,bold=false)=>pieces.push('<text x="'+x+'" y="'+(y+size)+'" font-size="'+size+'" font-weight="'+(bold?'700':'400')+'" fill="'+ink+'">'+escape(t)+'</text>'),a:(x,y,x2,y2,s,l)=>{d.l(x,y,x2,y2,s||blue,l||1.5);const a=Math.atan2(y2-y,x2-x);d.p([[x2,y2],[x2-7*Math.cos(a-.45),y2-7*Math.sin(a-.45)],[x2-7*Math.cos(a+.45),y2-7*Math.sin(a+.45)]],s||blue,s||blue,.5)}};
+ if(!diagrams[kind])throw Error('Unknown figure');diagrams[kind](d);
+ return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -4 500 142" role="img" aria-label="Conceptual construction diagram" style="display:block;width:100%;height:auto;background:#edf3f8;border-radius:8px" font-family="Arial,sans-serif">'+pieces.join('')+'</svg>';
+}
+export function buildTrainingCourse(course,photo=null){
+ const pages=[];let page,y;
+ const start=(section)=>{page=new Page();pages.push(page);pageHeader(page,pages.length,'PRACTICAL TRAINING  /  '+section);y=65;};
+ const ensure=h=>{if(y+h>782)start('CONTINUED');};
+ const heading=(s,size=15)=>{const h=wrap(s,CW,size,true).length*(size+5);ensure(h+30);y=page.block(M,y,s,CW,size,size+5,navy,true)+8;};
+ const para=(s,size=11)=>{for(const line of wrap(s,CW,size)){ensure(size+6);page.text(M,y,line,size,ink);y+=size+5;}y+=10;};
+ const bullets=items=>{for(const s of items){const lines=wrap(s,CW-20,11);for(let i=0;i<lines.length;i++){ensure(17);if(i===0)page.rect(M,y+5,5,5,gold);page.text(M+14,y,lines[i],11,ink);y+=16;}y+=5;}};
+ start('CLASS OVERVIEW');
+ heading(course.title,27);para('Level: '+course.level+' | Practical construction class | Nigeria',10);
+ if(photo&&photo.width>0&&photo.height>0){const height=Math.min(190,CW*photo.height/photo.width),width=height*photo.width/photo.height;ensure(height+32);page.ops.push('q '+n(width)+' 0 0 '+n(height)+' '+n(M+(CW-width)/2)+' '+n(H-y-height)+' cm /SitePhoto Do Q');y+=height+5;para('Company website reference photograph. Site context only; not proof of the exact activity described.',9);}
+ else{ensure(168);y=diagram(page,course.figure,y);}
+ heading('What this means');para(course.meaning);heading('Why it matters');para(course.why);heading('Learning objectives');bullets(course.objectives);
+ start('PRACTICAL SITE METHOD');heading('Tools and materials',20);para(course.tools);heading('Step-by-step procedure');course.steps.forEach(([t,b],i)=>{heading((i+1)+'. '+t,13);para(b);});heading('Safety and stop-work points');para(course.safety);
+ start('WORKED EXAMPLE');heading('See how it works',21);ensure(168);y=diagram(page,course.figure,y);
+ heading('Nigerian site scenario');para(course.example);heading('Simple calculation / practical exercise');para(course.worked);heading('Common mistakes');bullets(course.mistakes);
+ start('REVISION AND GLOSSARY');heading('Technical words in plain English',20);for(const [term,meaning] of course.terms){heading(term,12);para(meaning);}
+ heading('Practice questions');course.quiz.forEach(([q],i)=>para((i+1)+'. '+q));heading('Answer key');course.quiz.forEach(([,a],i)=>para((i+1)+'. '+a));heading('Professional use');para('For education only. Examples are hypothetical, not design instructions. Use approved drawings, project specifications, relevant Nigerian requirements, qualified professionals and competent supervision.');para('TW&D Engineering Consult & Services Ltd | RC 1730471 | +234 803 577 4420 | contacts@twdengineeringconsult.com | twdengineeringconsult.com',10);
+ return {bytes:pdf(pages,course.title,photo),pages:pages.length,filename:'TWD-Class-'+course.id+'.pdf'};
 }
