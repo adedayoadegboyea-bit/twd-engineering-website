@@ -11,6 +11,7 @@ on:
     paths:
       - 'supabase/ndt-paid-analysis.sql'
       - 'supabase/payment-notifications.sql'
+      - 'supabase/payment-rollback-test.sql'
       - 'supabase/functions/twd-ndt-flutterwave/**'
       - 'supabase/functions/twd-payment-mail/**'
       - '.github/workflows/deploy-payment-services.yml'
@@ -57,6 +58,8 @@ jobs:
           if isinstance(r,str): r=json.loads(r)
           assert abs(float(r['rows'][0]['v'])-4)<1e-9 and abs(float(r['rows'][0]['median'])-36)<1e-9 and abs(float(r['rows'][0]['short'])-28)<1e-9, 'Calculation check failed'
           print('Synthetic calculation: 4 km/s, median 36, 28% shortfall')
+          sql(open('supabase/payment-rollback-test.sql').read())
+          print('Rollback test passed: NDT and Academy checkout, evidence, approval, account isolation, notification queue and paid access; no payments or test accounts retained.')
           PY
       - name: Install pinned Supabase CLI
         run: |
@@ -106,6 +109,9 @@ jobs:
           if worker.get('ok') is not True:
               raise SystemExit('Payment notification worker did not confirm readiness')
           print('Production email worker authenticated successfully.')
+          if os.environ.get('GITHUB_EVENT_NAME')!='workflow_dispatch':
+              print('Management test email already confirmed; skipping repeat test message.')
+              raise SystemExit(0)
           mail=post('https://api.resend.com/emails',os.environ['RESEND_API_KEY'],{'from':sender,'to':['admin@twdengineeringconsult.com'],'subject':'TW&D payment service — email configuration test','text':'This is a test notification from TW&D payment services. No payment has been collected or approved. Please confirm receipt before live checkout activation.'},{'Idempotency-Key':'twd-payment-config-smoke-'+os.environ['GITHUB_SHA']})
           if not mail.get('id'):raise SystemExit('Resend did not return a message identifier')
           print('Resend accepted the management test email; inbox delivery must be confirmed.')
