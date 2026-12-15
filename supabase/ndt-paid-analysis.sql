@@ -119,12 +119,22 @@ begin
   elsif v is not null and method='Direct' and v<3.5 then notes:=array_append(notes,'Review comparatively low direct UPV and test conditions.');end if;
   oval:=null;
   if otherkind<>'' and coalesce(d->>'other','')<>'' then
-   if otherbasis='' or length(d->>'other')>35 or d->>'other' !~ '^[+-]?[0-9]+([.][0-9]+)?([eE][+-]?[0-9]{1,2})?
+   if otherbasis='' or length(d->>'other')>35 or d->>'other' !~ '^[+-]?[0-9]+([.][0-9]+)?([eE][+-]?[0-9]{1,2})?$' then notes:=array_append(notes,'Invalid additional test value or missing documented test conditions.');
+   else
+    begin
+     oval:=(d->>'other')::numeric;
+     if abs(oval)>1000000 or (otherkind<>'halfcell' and oval<0) or (otherkind in ('core','resistivity') and oval<=0) then oval:=null;notes:=array_append(notes,'Invalid additional test value for selected method.');end if;
+    exception when numeric_value_out_of_range or invalid_text_representation then oval:=null;notes:=array_append(notes,'Invalid additional test value.');end;
+   end if;
+   if oval is not null then ocount:=ocount+1;osum:=osum+oval;omin:=least(omin,oval);omax:=greatest(omax,oval);notes:=array_append(notes,'Additional test value reported descriptively; engineering interpretation requires method-specific evidence.');end if;
+  end if;
+  if r is null and f is null and v is null and oval is null then notes:=array_append(notes,'No usable measurements.');end if;
   if exists(select 1 from unnest(notes) q where q ~* 'invalid|discard|withheld|below comparable|low direct|no usable|implausible|provide|enter|raw rebound') then flag_count:=flag_count+1;end if;
   items:=items||jsonb_build_array(jsonb_build_object('n',name,'r',r,'median',m,'f',f,'v',v,'method',method,'short',shortfall,'raw',raw,'adj',left(coalesce(d->>'adj',''),35),'l0',left(coalesce(d->>'l0',''),35),'t0',left(coalesce(d->>'t0',''),35),'iv0',left(coalesce(d->>'iv0',''),35),'other',oval,'notes',to_jsonb(notes)));
  end loop;
  if not exists(select 1 from jsonb_array_elements(items) e where e->>'r' is not null or e->>'f' is not null or e->>'v' is not null or e->>'other' is not null) then raise exception 'No usable measurements; correct inputs before generating the report';end if;
  recommendation:=case when distress='yes' then 'Prompt qualified structural assessment. Keep people away from potentially unsafe areas.' when flag_count>0 then 'Investigate flagged locations, repeat measurements, verify calibration and consider targeted core testing with a qualified structural engineer.' else 'No automated screening flag in usable inputs. Verify test conditions, sampling, strength basis and structural capacity professionally.' end;
+ if testmode='other' then recommendation:=case when distress='yes' then 'Prompt qualified structural assessment. Keep people away from potentially unsafe areas.' else 'Review the additional test measurements against the documented test procedure and applicable project criteria with a qualified engineer.' end;end if;
  if ocount>0 then recommendation:=recommendation||' Additional test values are descriptive only; check instrument calibration, test conditions and applicable criteria with a qualified engineer.';end if;
  return jsonb_build_object('test_mode',testmode,'other_kind',nullif(otherkind,''),'other_label',otherlabel,'other_basis',otherbasis,'other_mean',case when ocount>0 then osum/ocount else null end,'other_min',omin,'other_max',omax,'project',project,'date',reportdate,'basis',basis,'reference',target,'distress',distress,'rows',items,'mean',case when count_f>0 then total/count_f else null end,'minimum',min_f,'flag_count',flag_count,'recommendation',recommendation,'method_version','TWD-NDT-2');
 end $$;
@@ -138,7 +148,7 @@ begin
  -- A new checkout requires the transaction-email workflow as well as bank verification.
  if to_regclass('twd_payment_private.settings') is null then enabled:=false; else enabled:=enabled and coalesce((select email_enabled from twd_payment_private.settings where singleton),false); end if;
  if p_action='status' then
- return jsonb_build_object('ready',enabled,'version',3,'flutterwave',coalesce((select flutterwave_enabled from twd_ndt_private.settings where singleton),false),'online_checkout',(select id from twd_ndt_private.checkouts where user_id=uid and submitted_order is null and gateway_started_at is not null order by gateway_started_at desc limit 1),'admin',admin,'orders',coalesce((select jsonb_agg(to_jsonb(q) order by q.created_at desc) from (select id,amount,bank,reference,payer,paid_on,status,created_at,review_note,generated_at from twd_ndt_private.orders where user_id=uid order by created_at desc limit 100) q),'[]'::jsonb));
+ return jsonb_build_object('ready',enabled,'version',3,'test_modes_version',2,'flutterwave',coalesce((select flutterwave_enabled from twd_ndt_private.settings where singleton),false),'online_checkout',(select id from twd_ndt_private.checkouts where user_id=uid and submitted_order is null and gateway_started_at is not null order by gateway_started_at desc limit 1),'admin',admin,'orders',coalesce((select jsonb_agg(to_jsonb(q) order by q.created_at desc) from (select id,amount,bank,reference,payer,paid_on,status,created_at,review_note,generated_at from twd_ndt_private.orders where user_id=uid order by created_at desc limit 100) q),'[]'::jsonb));
  elsif p_action='validate' then
  perform twd_ndt_private.compute(p->'input');
  return jsonb_build_object('valid',true);
