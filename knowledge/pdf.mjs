@@ -181,3 +181,12 @@ export function buildTrainingCourse(course,photo=null){
  heading('Practice questions');course.quiz.forEach(([q],i)=>para((i+1)+'. '+q));heading('Answer key');course.quiz.forEach(([,a],i)=>para((i+1)+'. '+a));heading('Professional use');para('For education only. Examples are hypothetical, not design instructions. Use approved drawings, project specifications, relevant Nigerian requirements, qualified professionals and competent supervision.');para('TW&D Engineering Consult & Services Ltd | RC 1730471 | +234 803 577 4420 | contacts@twdengineeringconsult.com | twdengineeringconsult.com',10);
  return {bytes:pdf(pages,course.title,photo),pages:pages.length,filename:'TWD-Class-'+course.id+'.pdf'};
 }
+
+export function buildTutorNotes(title,messages){
+ const pages=[];let p,y;function start(){p=new Page();pages.push(p);pageHeader(p,pages.length,'AI STUDY NOTES');y=66;}
+ function line(s,size=11,bold=false){for(const t of wrap(s,CW,size,bold)){if(y+size+6>782)start();p.text(M,y,t,size,bold?navy:ink,bold);y+=size+6;}y+=8;}
+ start();line(title,22,true);line('AI-assisted study notes. Review against official class material and qualified professional guidance. Not a design or certification.',10);
+ for(const m of messages){line(m.role==='user'?'Learner question':'AI tutor explanation',13,true);for(const paragraph of String(m.content).split(/\n+/))if(paragraph.trim())line(paragraph);}
+ line('TW&D ENGINEERING CONSULT & SERVICES LTD | RC 1730471 | twdengineeringconsult.com',9);
+ return {bytes:pdf(pages,title),pages:pages.length,filename:'TWD-AI-study-notes.pdf'};
+}
