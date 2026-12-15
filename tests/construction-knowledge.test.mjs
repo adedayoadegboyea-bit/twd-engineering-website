@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {chapters} from '../knowledge/chapters.mjs';
-import {buildBook} from '../knowledge/pdf.mjs';
+import {courses} from '../knowledge/training-courses.mjs';
+import {buildBook,buildTrainingCourse,trainingFigure} from '../knowledge/pdf.mjs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url));
 function check(result,n){
  const pdf=new TextDecoder().decode(result.bytes);
@@ -23,9 +24,18 @@ test('all 36 lessons, eight chapters, full 39-page handbook',()=>{
 });
 test('homepage entry, download URLs, public discovery and chapter IDs',()=>{
  const html=read('index.html').toString(),lib=read('knowledge/index.html').toString();
- assert(html.includes('href="knowledge/"'));assert(html.includes('39 pages'));
+ assert(html.includes('href="knowledge/"'));assert(/39[- ]page/.test(html));
  assert(lib.includes('downloads/TWD-all-construction-handbook.pdf'));
  for(const c of chapters){assert(lib.includes('id="'+c.id+'"'));assert(lib.includes('downloads/TWD-'+c.id+'.pdf'));c.pages.forEach((_,i)=>assert(lib.includes('data-chapter="'+c.id+'" data-lesson="'+i+'"')));}
  assert(read('sitemap.xml').toString().includes('https://twdengineeringconsult.com/knowledge/index.html'));
  assert(JSON.parse(read('site-search-index.json')).some(x=>x.url==='/knowledge/'));
+});
+
+test('15 practical classes, valid PDFs, site photo paths and direct first-five downloads',()=>{
+ assert.equal(courses.length,15);assert.equal(new Set(courses.map(c=>c.id)).size,15);
+ const html=read('knowledge/classes.html').toString();
+ assert(read('index.html').toString().includes('knowledge/classes.html'));
+ assert(read('knowledge/index.html').toString().includes('classes.html'));
+ assert(read('sitemap.xml').toString().includes('/knowledge/classes.html'));
+ for(const c of courses){assert(c.steps.length>=4&&c.quiz.length>=2&&c.terms.length>=3);assert(trainingFigure(c.figure).includes('<svg'));assert(read('assets/'+c.photo).length>0);const b=buildTrainingCourse(c);check(b,b.pages);assert(b.pages>=4);if(courses.indexOf(c)<5){assert(html.includes('downloads/'+b.filename));assert.deepEqual(Buffer.from(b.bytes),read('knowledge/downloads/'+b.filename));}}
 });
