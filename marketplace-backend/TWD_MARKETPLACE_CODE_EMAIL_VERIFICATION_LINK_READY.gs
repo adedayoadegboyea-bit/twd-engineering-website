@@ -207,6 +207,7 @@ function doPost(e) {
     const data = parseRequest_(e);
 
     if (data.action === "subscribe") return handleSubscription_(data);
+    if (data.action === "subscription_payment_ready") return json({ok:true,version:2});
     if (data.action === "subscription_evidence_status") return marketplacePaymentEvidence_(data,"status");
     if (data.action === "subscription_evidence_submit") return marketplacePaymentEvidence_(data,"submit");
     if (data.action === "admin_subscription_evidence") return marketplacePaymentEvidence_(data,"admin");
