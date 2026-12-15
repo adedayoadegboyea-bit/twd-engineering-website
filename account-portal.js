@@ -11,7 +11,7 @@ const recoveryLinkDetected=/(?:^|[&#])type=recovery(?:&|$)/i.test(window.locatio
 let recoveryMode=recoveryLinkDetected,currentUser=null;
 const ndtReturn=new URLSearchParams(location.search).get('next')==='ndt';
 if(ndtReturn){try{sessionStorage.setItem('twd.account.return','ndt')}catch{};document.querySelector('.account-hero p').textContent='Sign in or create an account to continue your NDT analysis. Your readings remain in the original browser tab.';}
-function returnToNdt(){if(recoveryMode)return false;let pending=ndtReturn;try{pending=pending||sessionStorage.getItem('twd.account.return')==='ndt';if(pending)sessionStorage.removeItem('twd.account.return')}catch{}if(pending){location.replace('ndt-analysis.html?checkout=1#checkout');return true}return false;}
+function returnToNdt(){if(recoveryMode)return false;let pending=ndtReturn;try{pending=pending||sessionStorage.getItem('twd.account.return')==='ndt';if(pending)sessionStorage.removeItem('twd.account.return')}catch{}if(pending){location.replace('ndt-analysis.html?view=payment&checkout=1#checkout');return true}return false;}
 function msg(text,type=""){status.textContent=text;status.className="account-status show "+type}
 function pmsg(text,type=""){portalStatus.textContent=text;portalStatus.className="portal-status show "+type}
 function err(e){const m=String(e?.message||"").toLowerCase();if(m.includes("user already registered"))return"An account already exists with this email address.";if(m.includes("invalid login credentials"))return"The email or password is incorrect.";if(m.includes("email not confirmed"))return"Please confirm your email address before signing in.";return e?.message||"The request could not be completed."}
