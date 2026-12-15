@@ -26,8 +26,10 @@ jobs:
           pdftotext knowledge/downloads/TWD-all-construction-handbook.pdf /tmp/handbook.txt
           grep -q 'Foundation types and selection' /tmp/handbook.txt
           grep -q 'TW&D ENGINEERING CONSULT' /tmp/handbook.txt
+          for f in knowledge/downloads/TWD-Class-*.pdf; do pdfinfo "$f" | grep -E '^Pages:'; pdftotext "$f" - | grep -q 'TW&D ENGINEERING CONSULT'; done
           mkdir -p previews
           pdftoppm -f 1 -l 3 -scale-to 1100 -png knowledge/downloads/TWD-all-construction-handbook.pdf previews/handbook
+          for f in knowledge/downloads/TWD-Class-*.pdf; do pdftoppm -f 1 -l 4 -scale-to 1100 -png "$f" "previews/$(basename "$f" .pdf)"; done
       - uses: actions/upload-artifact@v4
         with:
           name: handbook-render-preview
