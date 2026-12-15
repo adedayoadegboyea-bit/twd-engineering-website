@@ -120,7 +120,7 @@ revoke all on function twd_ndt_private.compute(jsonb) from public,anon,authentic
 create or replace function twd_ndt_private.dispatch(p_action text,p jsonb) returns jsonb language plpgsql security definer set search_path='' as $$
 declare uid uuid:=auth.uid(); o twd_ndt_private.orders%rowtype; result_data jsonb; admin boolean; b text; ref text; sender text; pd date; order_id uuid; note text; receipt bytea; mime text; checkout twd_ndt_private.checkouts%rowtype; enabled boolean;
 begin
- if uid is null or coalesce(auth.jwt()->>'is_anonymous','false')='true' then raise exception 'Sign in required';end if;
+ if uid is null or coalesce(auth.jwt()->>'is_anonymous','false')='true' or not exists(select 1 from auth.users where id=uid and email_confirmed_at is not null) then raise exception 'Verified sign-in required';end if;
  admin:=twd_ndt_private.is_admin();
  enabled:=coalesce((select checkout_enabled from twd_ndt_private.settings where singleton),false);
  if p_action='status' then
@@ -185,6 +185,11 @@ References: BS EN 12504-2:2021, BS EN 12504-4:2021, BS EN 13791:2019 and BS EN 1
  elsif p_action='admin_summary' then
  if not admin then raise exception 'Not authorized';end if;
  return (select jsonb_build_object('pending',count(*) filter(where status='pending'),'approved',count(*) filter(where status='approved'),'rejected',count(*) filter(where status='rejected'),'verified_revenue',coalesce(sum(amount) filter(where status='approved'),0)) from twd_ndt_private.orders);
+ elsif p_action='admin_detail' then
+ if not admin then raise exception 'Not authorized';end if;
+ select * into o from twd_ndt_private.orders where id=(p->>'id')::uuid;
+ if not found then raise exception 'Payment not found';end if;
+ return jsonb_build_object('id',o.id,'amount',o.amount,'bank',o.bank,'reference',o.reference,'payer',o.payer,'paid_on',o.paid_on,'status',o.status,'review_note',o.review_note,'email',(select email from auth.users where id=o.user_id),'has_receipt',o.receipt_bytes is not null);
  elsif p_action='admin_list' then
  if not admin then raise exception 'Not authorized';end if;
  return coalesce((select jsonb_agg(to_jsonb(q) order by q.created_at desc) from (select ord.id,ord.amount,ord.bank,ord.reference,ord.payer,ord.paid_on,ord.status,ord.created_at,ord.review_note,(ord.receipt_bytes is not null) as has_receipt,u.email from twd_ndt_private.orders ord join auth.users u on u.id=ord.user_id order by case when ord.status='pending' then 0 else 1 end,ord.created_at desc limit 200) q),'[]'::jsonb);
