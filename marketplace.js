@@ -535,8 +535,9 @@ if (subscriptionForm) {
         (data.subscriptionId ? " Reference: " + data.subscriptionId : "");
 
       if (data.subscriptionId) {
-        window.location.assign("marketplace-payment.html?subscription="+encodeURIComponent(data.subscriptionId));
-        return;
+        // Retain the previously deployed checkout if the new evidence API is unavailable.
+        let evidenceReady=false;try{const check=await fetch(ENDPOINT,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"subscription_payment_ready"})});const capability=await check.json();evidenceReady=capability.ok===true&&capability.version===2}catch{}
+        if(evidenceReady){window.location.assign("marketplace-payment.html?subscription="+encodeURIComponent(data.subscriptionId));return;}
       }
       showPaymentResult(data);
 
