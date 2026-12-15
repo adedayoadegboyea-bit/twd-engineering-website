@@ -1,0 +1,11 @@
+# TW&D live construction tutor
+The free library is available at https://twdengineeringconsult.com/knowledge/classes.html. The AI tutor is a separate authenticated Supabase function. It uses the 15 curated class records, follows the selected teaching style, supports short conversations and generates branded PDF study notes in the browser. No payment is required for learners. A verified account is required for AI. Limits: 15 requests per verified account per Lagos day and 200 globally per day; max 1000 output tokens per request. These limits are cost controls, not a guarantee of a monthly budget.
+
+## Activation
+The production project is dawrvqdrnunigmzehhim. GitHub Actions run 49544488918 installed the independent quota and deployed the function but failed the live test because OPENAI_API_KEY is not configured. Create a project API key at https://platform.openai.com/api-keys with API access and billing enabled. In https://supabase.com/dashboard/project/dawrvqdrnunigmzehhim/functions/secrets set OPENAI_API_KEY to the key. Never commit it or send it in a chat. The existing quotation function reads the same secret, but has its own setup and quota. Set project usage alerts and access restrictions. Run the Deploy construction AI tutor workflow or test the website with a verified account. An optional OPENAI_TUTOR_MODEL secret selects the model; default gpt-4o-mini.
+
+## Privacy and limitations
+No conversation is stored in the website database; the active browser holds the chat in memory and sends recent turns to the AI provider with store:false. Do not enter personal or confidential information. AI output is not construction approval, structural design or professional certification. Existing site photographs are presented as reference context, not evidence of the exact depicted operation or verified staff identity. No synthetic photorealistic worker images are integrated yet. Free curated lessons and PDFs remain available when AI is unavailable.
+
+## Maintenance
+When updating training-courses.mjs regenerate the matching server context snapshot. Re-run construction handbook checks and the tutor live deployment smoke test. The live test uses a disposable verified account, one bounded API request and cleanup; it does not submit payments.
