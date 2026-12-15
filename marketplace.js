@@ -506,7 +506,8 @@ if (subscriptionForm) {
       phone: String(formData.get("phone") || "").trim(),
       listingId: String(formData.get("listingId") || "").trim(),
       paymentMethod: String(formData.get("paymentMethod") || "payoneer").trim(),
-      paymentReference: String(formData.get("paymentReference") || "").trim()
+      paymentReference: String(formData.get("paymentReference") || "").trim(),
+      sessionToken: getSessionToken()
     };
 
     if (!payload.sellerName || !payload.email || !payload.phone || !payload.plan) {
@@ -533,6 +534,10 @@ if (subscriptionForm) {
         (data.message || "Subscription request received.") +
         (data.subscriptionId ? " Reference: " + data.subscriptionId : "");
 
+      if (data.subscriptionId) {
+        window.location.assign("marketplace-payment.html?subscription="+encodeURIComponent(data.subscriptionId));
+        return;
+      }
       showPaymentResult(data);
 
       if (data.subscriptionId) {
