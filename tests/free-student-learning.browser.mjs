@@ -41,5 +41,14 @@ await page.selectOption('#country','CA');await page.fill('#institutionSearch','S
 await page.locator('#institution option').filter({hasText:'Synthetic International University'}).waitFor({state:'attached'});
 await page.selectOption('#institution','CA|Synthetic International University');await page.selectOption('#department','Computer Science');await page.selectOption('#level','200 Level / Year 2');await page.selectOption('#course','general-cs');await page.click('#openCourse');assert.match(await page.locator('#lessonMeta').textContent(),/Synthetic International University/);
 await page.selectOption('#institution','other');await page.fill('#manualInstitution','Another institution');await page.selectOption('#department','other');await page.fill('#manualDepartment','Custom discipline');await page.selectOption('#level','HND 2');await page.selectOption('#course','other');await page.fill('#manualCourse','ABC 123');await page.click('#openCourse');assert.match(await page.locator('#lessonNote').textContent(),/No TW&D lesson/);assert.equal(await page.locator('#start').isDisabled(),true);
+
+await page.goto(base+'/knowledge/students.html?institution=lautech');
+assert.equal(await page.locator('#department option').filter({hasText:'Haematology and Blood Transfusion'}).count(),1);
+assert.equal(await page.locator('#department option').filter({hasText:'Maternal and Child Health Nursing'}).count(),1);
+await page.selectOption('#department','Computer Science');await page.selectOption('#level','200 Level / Year 2');await page.selectOption('#course','ccmas-cos-201');await page.click('#openCourse');assert.match(await page.locator('#courseSource').textContent(),/national reference/);await page.click('[data-view=quiz]');await page.selectOption('#questionCount','3');await page.fill('#testMinutes','2');await page.click('#start');assert.equal(await page.locator('#examForm fieldset').count(),3);
+await page.click('[data-view=plan]');await page.click('#buildPlan');assert.match(await page.locator('#planOutput').textContent(),/450 minutes/);
+await page.route('https://dawrvqdrnunigmzehhim.supabase.co/functions/v1/student-tutor',r=>r.fulfill({contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:'{"configured":false}'}));
+await page.click('[data-view=tutor]');await page.fill('#tutorPrompt','Teach recursion');await page.click('#askTutor');await page.getByText('Live AI is not configured or unavailable.',{exact:false}).waitFor();
+console.log('PASS clinical and nursing department selection, national curriculum course, configurable exam, study plan and honest unavailable AI fallback');
 assert.deepEqual(errors,[]);console.log('PASS mocked worldwide search and missing course fallback; unavailable tests not fabricated');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
