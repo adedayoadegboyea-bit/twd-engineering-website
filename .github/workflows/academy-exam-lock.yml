@@ -1,0 +1,26 @@
+name: Academy mock exam access checks
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'professional-academy.html'
+      - 'professional-academy.js'
+      - 'professional-academy-data.js'
+      - 'tests/academy-exam-lock.browser.mjs'
+      - '.github/workflows/academy-exam-lock.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/academy-paid-access.test.mjs
+      - run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/academy-exam-lock.browser.mjs
