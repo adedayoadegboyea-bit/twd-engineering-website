@@ -16,14 +16,25 @@ await page.goto(base+'/knowledge/lautech.html?programme=electrical-electronic-en
 await page.waitForURL('**/knowledge/students.html?*');
 await page.locator('#lesson').waitFor();
 assert.match(await page.locator('#lessonMeta').textContent(),/LAUTECH/);
-await page.click('#start');await page.locator('#assessment').waitFor();await page.locator('#examForm input').first().check();await page.locator('#examForm button').click();
+await page.click('[data-view=quiz]');await page.click('#start');await page.locator('#assessment').waitFor();await page.locator('#examForm input').first().check();await page.locator('#examForm button').click();
 assert.match(await page.locator('#result').textContent(),/Correct answer/);
 console.log('PASS LAUTECH legacy link, free practice and answer review without an account');
+await page.selectOption('#level','300 Level / Year 3');await page.selectOption('#semester','First semester');await page.selectOption('#course','lau-eee303');await page.click('#openCourse');
+assert.match(await page.locator('#lessonTitle').textContent(),/EEE 303/);assert.match(await page.locator('#topicTitle').textContent(),/Nodal/);
+await page.click('#completeTopic');assert.match(await page.locator('#progressText').textContent(),/1 of 4/);
+await page.click('[data-view=flash]');await page.click('#revealFlash');assert.equal(await page.locator('#flashAnswer').isVisible(),true);
+await page.click('[data-view=papers]');const original='1. Explain KCL.\n2. Calculate R = 5 Ω.';
+await page.fill('#paperText',original);await page.fill('#paperKey','Supplied marking guide');await page.click('#openPaper');
+assert.equal(await page.locator('#paperOriginal').textContent(),original);
+await page.click('#finishPaper');assert.equal(await page.locator('#paperReview').textContent(),'Supplied marking guide');
+await page.selectOption('#semester','Second semester');assert.equal(await page.locator('#course option[value=lau-eee303]').count(),0);assert.equal(await page.locator('#course option[value=lau-eee302]').count(),1);
+console.log('PASS source-linked course and semester selection, topic navigation, flashcards, exact supplied question text and marking guide');
+
 await page.goto(base+'/knowledge/students.html');
 await page.selectOption('#institution',{label:'The Polytechnic, Ibadan — Nigeria'});
 await page.selectOption('#department','Civil Engineering');await page.selectOption('#level','ND 1');await page.selectOption('#course','general-engineering');await page.click('#openCourse');
 assert.match(await page.locator('#lessonMeta').textContent(),/ND 1/);
-await page.click('#start');await page.locator('#assessment').waitFor();
+await page.click('[data-view=quiz]');await page.click('#start');await page.locator('#assessment').waitFor();
 console.log('PASS Nigerian polytechnic, department, ND level, course and free test');
 await page.route('https://api.ror.org/v2/organizations?*',r=>r.fulfill({contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify({number_of_results:1,items:[{names:[{value:'Synthetic International University',types:['ror_display']}],locations:[{geonames_details:{country_code:'CA'}}]}]})}));
 await page.selectOption('#country','CA');await page.fill('#institutionSearch','Synthetic');await page.click('#searchWorld');
