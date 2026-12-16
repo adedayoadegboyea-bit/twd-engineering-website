@@ -7,11 +7,11 @@ import {bodies} from '../professional-academy-data.js';
 const root=process.cwd();
 const server=http.createServer(async(req,res)=>{try{const p=resolve(root,'.'+new URL(req.url,'http://localhost').pathname);if(!p.startsWith(root+'/'))throw Error();res.setHeader('Content-Type',({'.html':'text/html','.js':'application/javascript','.svg':'image/svg+xml','.css':'text/css'})[extname(p)]||'application/octet-stream');res.end(await readFile(p));}catch{res.statusCode=404;res.end('Not found')}});
 const mock=`export function createClient(){
-const get=()=>sessionStorage.getItem('mockState')||'guest', access=()=>get()==='approved', user=()=>get()==='guest'?null:{id:'synthetic-candidate'};
+const get=()=>sessionStorage.getItem('mockState')||'guest', access=()=>['approved','admin'].includes(get()), user=()=>get()==='guest'?null:{id:'synthetic-candidate'};
 let callback;window.protectedReads=0;
 window.mockSignOut=()=>{sessionStorage.setItem('mockState','guest');callback?.('SIGNED_OUT',null)};
 const content={guide:{steps:'Protected registration roadmap',checklist:['Protected checklist']},modules:[{title:'Protected lesson',lesson:'PRIVATE LESSON FIXTURE',example:'Example',essay:'Essay',answer:'PRIVATE ANSWER FIXTURE',questions:[{q:'PRIVATE MOCK QUESTION FIXTURE',c:'A',w:['B','C'],explanation:'PRIVATE REVIEW FIXTURE'}]}]};
-return {auth:{getSession:async()=>({data:{session:user()?{user:user()}:null}}),onAuthStateChange:cb=>{callback=cb;return {}},signOut:async()=>window.mockSignOut()},rpc:async(n)=>({data:n==='twd_academy_paid'?access():n==='twd_academy_guides_ready'?true:n==='twd_academy_payment_v3'?{ready:true}:false}),from(table){if(table==='twd_academy_content')window.protectedReads++;const query={select(){return query},eq(){return query},order(){return query},limit(){return query},maybeSingle:async()=>({data:table==='twd_academy_content'&&access()?content:null}),upsert:async()=>({}),then(ok){return Promise.resolve({data:[]}).then(ok)}};return query}};
+return {auth:{getSession:async()=>({data:{session:user()?{user:user()}:null}}),onAuthStateChange:cb=>{callback=cb;return {}},signOut:async()=>window.mockSignOut()},rpc:async(n)=>({data:n==='twd_academy_is_admin'?get()==='admin':n==='twd_academy_paid'?access():n==='twd_academy_guides_ready'?true:n==='twd_academy_payment_v3'?{ready:true}:false}),from(table){if(table==='twd_academy_content')window.protectedReads++;const query={select(){return query},eq(){return query},order(){return query},limit(){return query},maybeSingle:async()=>({data:table==='twd_academy_content'&&access()?content:null}),upsert:async()=>({}),then(ok){return Promise.resolve({data:[]}).then(ok)}};return query}};
 }`;
 await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
 try{browser=await chromium.launch({headless:true});const base='http://127.0.0.1:'+server.address().port;
@@ -31,6 +31,23 @@ try{browser=await chromium.launch({headless:true});const base='http://127.0.0.1:
    assert.equal(await page.locator('body').innerText().then(t=>t.includes('PRIVATE MOCK QUESTION FIXTURE')),false);
   }
   console.log('PASS '+state+' cannot load protected questions for any of the 51 exam tracks (zero protected requests)');
+ }
+ for(const state of ['guest','unpaid','approved','admin']){
+  await page.evaluate(s=>sessionStorage.setItem('mockState',s),state);
+  await page.goto(base+'/professional-academy.html');
+  await page.waitForFunction(()=>!document.getElementById('status').textContent.includes('Connecting'));
+  await page.locator('[data-select="COREN"] h3').click();
+  await page.waitForURL('**/professional-academy.html?checkout=1&track=COREN#payment');
+  await page.locator('#payment').waitFor();
+  await page.waitForFunction(()=>!document.getElementById('checkoutNotice').textContent.includes('Checking'));
+  assert.equal(await page.locator('#startExam').count(),0);
+  assert.equal(await page.locator('#exam').isVisible(),false);
+  assert.equal(await page.evaluate(()=>window.protectedReads),0);
+  assert.equal(await page.locator('#checkoutLogin').isVisible(),state==='guest');
+  assert.equal(await page.locator('#checkoutTransfer').isVisible(),state==='unpaid');
+  assert.equal(await page.locator('#checkoutContinue').isVisible(),['approved','admin'].includes(state));
+  if(state==='admin')assert.match(await page.locator('#checkoutNotice').innerText(),/complimentary/);
+  console.log('PASS immediate checkout after clicking COREN title: '+state);
  }
  await page.evaluate(()=>sessionStorage.setItem('mockState','approved'));
  await page.goto(base+'/professional-academy.html?track=COREN#COREN');
