@@ -1,0 +1,86 @@
+name: LAUTECH student practice verification
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'knowledge/lautech*'
+      - '.github/lautech-practice-seed.json'
+      - 'supabase/lautech-practice-setup.sql'
+      - '.github/workflows/lautech-study.yml'
+permissions:
+  contents: read
+concurrency:
+  group: lautech-study
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check programme directory and question coverage
+        run: |
+          node --check knowledge/lautech.mjs
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          import {programmes} from './knowledge/lautech-programmes.mjs';
+          const q=JSON.parse(readFileSync('.github/lautech-practice-seed.json','utf8'));
+          assert.equal(programmes.length,62);
+          assert.equal(new Set(programmes.map(p=>p.id)).size,62);
+          assert.equal(programmes.filter(p=>p.faculty==='Pre-Degree Science').length,5);
+          assert.equal(q.length,62);
+          for(const p of programmes){assert(p.note&&p.topic);assert(!('questions' in p));const row=q.find(x=>x.id===p.id);assert(row&&row.questions.every(x=>x.q&&x.c&&x.w.length===2&&x.explanation));}
+          console.log('PASS 57 programme routes and five PDS subjects, matching original question bank');
+          JS
+      - name: Install protected assessment content and verify unpaid access
+        run: |
+          python3 - <<'PY'
+          import os,json,urllib.request,urllib.error
+          q=json.load(open('.github/lautech-practice-seed.json'))
+          def lit(s):return "'"+s.replace("'","''")+"'"
+          statements=["insert into public.twd_lautech_practice(programme,questions) values("+lit(t['id'])+","+lit(json.dumps(t['questions']))+"::jsonb) on conflict(programme) do update set questions=excluded.questions;" for t in q]
+          url='https://api.supabase.com/v1/projects/dawrvqdrnunigmzehhim/database/query'
+          def sql(query):
+              req=urllib.request.Request(url,data=json.dumps({'query':query}).encode(),headers={'Authorization':'Bearer '+os.environ['SUPABASE_ACCESS_TOKEN'],'Content-Type':'application/json'},method='POST')
+              try:
+                  with urllib.request.urlopen(req,timeout=60) as r:return json.load(r)
+              except urllib.error.HTTPError as e:
+                  try: msg=json.loads(e.read()).get('message','')
+                  except Exception: msg=''
+                  raise SystemExit('SQL check failed HTTP '+str(e.code)+': '+str(msg)[:350])
+          sql(open('supabase/lautech-practice-setup.sql').read().replace('-- SEED_DATA','\n'.join(statements)))
+          sql("""
+          begin;
+          do $test$
+          declare u uuid:=gen_random_uuid(); a uuid:=gen_random_uuid(); r jsonb;
+          begin
+           if (select count(*) from public.twd_lautech_practice)<>62 then raise exception 'Incomplete practice catalogue';end if;
+           insert into auth.users(id,email,email_confirmed_at,aud,role,raw_app_meta_data,raw_user_meta_data) values(u,'student-test-'||u||'@example.invalid',now(),'authenticated','authenticated','{}','{}'),(a,'review-test-'||a||'@example.invalid',now(),'authenticated','authenticated','{}','{}');
+           insert into public.twd_academy_admins(user_id) values(a);
+           perform set_config('request.jwt.claim.sub',u::text,true);
+           perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated')::text,true);
+           execute 'set local role authenticated';
+           if not public.twd_lautech_ready() or exists(select 1 from public.twd_lautech_practice) then raise exception 'Unpaid assessment access failure';end if;
+           r:=public.twd_academy_payment_v3('submit',jsonb_build_object('bank','Moniepoint','reference','LAUTECH-ROLLBACK-'||gen_random_uuid()::text,'paid_on',(now() at time zone 'Africa/Lagos')::date,'payer','Synthetic learner','receipt_type','application/pdf','receipt_base64',encode(convert_to('%PDF-1.4 SYNTHETIC ONLY','UTF8'),'base64')));
+           if r->>'status'<>'pending' or exists(select 1 from public.twd_lautech_practice) then raise exception 'Pending access bypass';end if;
+           perform set_config('request.jwt.claim.sub',a::text,true);
+           perform set_config('request.jwt.claims',jsonb_build_object('sub',a,'role','authenticated')::text,true);
+           if exists(select 1 from public.twd_lautech_practice) then raise exception 'Unpaid admin access bypass';end if;
+           perform public.twd_academy_payment_v3('review',jsonb_build_object('id',r->>'id','decision','approved','note','ROLLBACK TEST ONLY','confirm_credit',true,'confirmed_amount',3000));
+           perform set_config('request.jwt.claim.sub',u::text,true);
+           perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated')::text,true);
+           if not public.twd_academy_paid() or (select count(*) from public.twd_lautech_practice)<>62 then raise exception 'Verified access failure';end if;
+           execute 'reset role';
+          end
+          $test$;
+          rollback;
+          """)
+          print('PASS unpaid, pending and unpaid admin locked; verified payment unlocks 62 starter assessments; synthetic records rolled back')
+          PY
