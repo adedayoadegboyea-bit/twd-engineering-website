@@ -45,7 +45,9 @@ try{browser=await chromium.launch({headless:true});const base='http://127.0.0.1:
   assert.equal(await page.locator('#exam').isVisible(),false);
   assert.equal(await page.evaluate(()=>window.protectedReads),0);
   assert.equal(await page.locator('#checkoutLogin').isVisible(),state==='guest');
-  assert.equal(await page.locator('#checkoutTransfer').isVisible(),['unpaid','admin'].includes(state));
+  assert.equal(await page.locator('#checkoutTransfer').isVisible(),false);
+  assert.equal(await page.locator('#academyPayNow').isVisible(),['unpaid','admin'].includes(state));
+  if(['unpaid','admin'].includes(state)){await page.click('#academyPayNow');await page.locator('#transferInstructions').waitFor();await page.locator('#payForm').waitFor();}
   assert.equal(await page.locator('#checkoutContinue').isVisible(),state==='approved');
   if(state==='admin')assert.match(await page.locator('#checkoutNotice').innerText(),/₦3,000/);
   console.log('PASS immediate checkout after clicking COREN title: '+state);
@@ -55,7 +57,7 @@ try{browser=await chromium.launch({headless:true});const base='http://127.0.0.1:
  await page.waitForFunction(()=>!document.getElementById('status').textContent.includes('Connecting'));
  await page.selectOption('#trackSelect','COREN');
  await page.waitForURL('**/professional-academy.html?checkout=1&track=COREN#payment');
- await page.locator('#checkoutTransfer').waitFor();
+ await page.locator('#academyPayNow').waitFor();await page.click('#academyPayNow');await page.locator('#transferInstructions').waitFor();await page.locator('#payForm').waitFor();
  assert.equal(await page.locator('#startExam').count(),0);
  console.log('PASS dropdown selection opens ₦3000 checkout without exam');
  await page.evaluate(()=>sessionStorage.setItem('mockState','approved'));
