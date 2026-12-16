@@ -6958,3 +6958,1153 @@ export const handbookClassrooms=[
     "lessons": []
   }
 ];
+
+handbookClassrooms.push(...[
+  {
+    "source": "https://studylib.net/doc/27460476/dokumen.tips-handbook-inner-11-lautech",
+    "sourceLabel": "LAUTECH Engineering handbook 2014/2015 — historical reference",
+    "mode": "Historical handbook reference",
+    "id": "handbook-eng-cve-201",
+    "code": "CVE 201",
+    "title": "Introduction to Civil Engineering",
+    "department": "Civil Engineering",
+    "level": 200,
+    "semester": "First semester",
+    "topics": [
+      "Civil engineering branches",
+      "Professional duties",
+      "Planning",
+      "Engineering data",
+      "Technical reports"
+    ],
+    "reading": [
+      [
+        "MIT OpenCourseWare engineering",
+        "https://ocw.mit.edu/"
+      ],
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/details/books/university-physics-volume-1"
+      ]
+    ],
+    "note": "Select a study topic. Historical course title; confirm your current registration.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "source": "https://studylib.net/doc/27460476/dokumen.tips-handbook-inner-11-lautech",
+    "sourceLabel": "LAUTECH Engineering handbook 2014/2015 — historical reference",
+    "mode": "Historical handbook reference",
+    "id": "handbook-eng-cve-202",
+    "code": "CVE 202",
+    "title": "Theory of Structures",
+    "department": "Civil Engineering",
+    "level": 200,
+    "semester": "Second semester",
+    "topics": [
+      "Equilibrium",
+      "Structural determinacy",
+      "Trusses",
+      "Shear and bending",
+      "Deflection"
+    ],
+    "reading": [
+      [
+        "MIT OpenCourseWare engineering",
+        "https://ocw.mit.edu/"
+      ],
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/details/books/university-physics-volume-1"
+      ]
+    ],
+    "note": "Select a study topic. Historical course title; confirm your current registration.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "source": "https://studylib.net/doc/27460476/dokumen.tips-handbook-inner-11-lautech",
+    "sourceLabel": "LAUTECH Engineering handbook 2014/2015 — historical reference",
+    "mode": "Historical handbook reference",
+    "id": "handbook-eng-cve-301",
+    "code": "CVE 301",
+    "title": "Engineering Geology",
+    "department": "Civil Engineering",
+    "level": 300,
+    "semester": "First semester",
+    "topics": [
+      "Rocks and minerals",
+      "Geological maps",
+      "Site investigation",
+      "Groundwater",
+      "Slope stability"
+    ],
+    "reading": [
+      [
+        "MIT OpenCourseWare engineering",
+        "https://ocw.mit.edu/"
+      ],
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/details/books/university-physics-volume-1"
+      ]
+    ],
+    "note": "Select a study topic. Historical course title; confirm your current registration.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "source": "https://studylib.net/doc/27460476/dokumen.tips-handbook-inner-11-lautech",
+    "sourceLabel": "LAUTECH Engineering handbook 2014/2015 — historical reference",
+    "mode": "Historical handbook reference",
+    "id": "handbook-eng-cve-303",
+    "code": "CVE 303",
+    "title": "Engineering Surveying and Photogrammetry I",
+    "department": "Civil Engineering",
+    "level": 300,
+    "semester": "First semester",
+    "topics": [
+      "Survey principles",
+      "Chain survey",
+      "Compass traverse",
+      "Levelling",
+      "Survey errors"
+    ],
+    "reading": [
+      [
+        "MIT OpenCourseWare engineering",
+        "https://ocw.mit.edu/"
+      ],
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/details/books/university-physics-volume-1"
+      ]
+    ],
+    "note": "Select a study topic. Historical course title; confirm your current registration.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "source": "https://studylib.net/doc/27460476/dokumen.tips-handbook-inner-11-lautech",
+    "sourceLabel": "LAUTECH Engineering handbook 2014/2015 — historical reference",
+    "mode": "Historical handbook reference",
+    "id": "handbook-eng-cve-305",
+    "code": "CVE 305",
+    "title": "Structural Analysis I",
+    "department": "Civil Engineering",
+    "level": 300,
+    "semester": "First semester",
+    "topics": [
+      "Support reactions",
+      "Internal forces",
+      "Trusses",
+      "Beam diagrams",
+      "Deflection"
+    ],
+    "reading": [
+      [
+        "MIT OpenCourseWare engineering",
+        "https://ocw.mit.edu/"
+      ],
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/details/books/university-physics-volume-1"
+      ]
+    ],
+    "note": "Select a study topic. Historical course title; confirm your current registration.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "source": "https://studylib.net/doc/27460476/dokumen.tips-handbook-inner-11-lautech",
+    "sourceLabel": "LAUTECH Engineering handbook 2014/2015 — historical reference",
+    "mode": "Historical handbook reference",
+    "id": "handbook-eng-cve-304",
+    "code": "CVE 304",
+    "title": "Hydraulics and Hydrology I",
+    "department": "Civil Engineering",
+    "level": 300,
+    "semester": "Second semester",
+    "topics": [
+      "Fluid properties",
+      "Pressure",
+      "Continuity",
+      "Bernoulli equation",
+      "Flow measurement"
+    ],
+    "reading": [
+      [
+        "MIT OpenCourseWare engineering",
+        "https://ocw.mit.edu/"
+      ],
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/details/books/university-physics-volume-1"
+      ]
+    ],
+    "note": "Select a study topic. Historical course title; confirm your current registration.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "source": "https://studylib.net/doc/27460476/dokumen.tips-handbook-inner-11-lautech",
+    "sourceLabel": "LAUTECH Engineering handbook 2014/2015 — historical reference",
+    "mode": "Historical handbook reference",
+    "id": "handbook-eng-cve-306",
+    "code": "CVE 306",
+    "title": "Design of Structures I",
+    "department": "Civil Engineering",
+    "level": 300,
+    "semester": "Second semester",
+    "topics": [
+      "Loads",
+      "Limit states",
+      "Material behaviour",
+      "Structural members",
+      "Detailing principles"
+    ],
+    "reading": [
+      [
+        "MIT OpenCourseWare engineering",
+        "https://ocw.mit.edu/"
+      ],
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/details/books/university-physics-volume-1"
+      ]
+    ],
+    "note": "Select a study topic. Historical course title; confirm your current registration.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "source": "https://studylib.net/doc/27460476/dokumen.tips-handbook-inner-11-lautech",
+    "sourceLabel": "LAUTECH Engineering handbook 2014/2015 — historical reference",
+    "mode": "Historical handbook reference",
+    "id": "handbook-eng-cve-308",
+    "code": "CVE 308",
+    "title": "Engineering Surveying and Photogrammetry II",
+    "department": "Civil Engineering",
+    "level": 300,
+    "semester": "Second semester",
+    "topics": [
+      "Traversing",
+      "Coordinate calculation",
+      "Tacheometry",
+      "Photogrammetry",
+      "Survey adjustment"
+    ],
+    "reading": [
+      [
+        "MIT OpenCourseWare engineering",
+        "https://ocw.mit.edu/"
+      ],
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/details/books/university-physics-volume-1"
+      ]
+    ],
+    "note": "Select a study topic. Historical course title; confirm your current registration.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "source": "https://studylib.net/doc/27460476/dokumen.tips-handbook-inner-11-lautech",
+    "sourceLabel": "LAUTECH Engineering handbook 2014/2015 — historical reference",
+    "mode": "Historical handbook reference",
+    "id": "handbook-eng-cve-310",
+    "code": "CVE 310",
+    "title": "Soil Mechanics",
+    "department": "Civil Engineering",
+    "level": 300,
+    "semester": "Second semester",
+    "topics": [
+      "Soil classification",
+      "Phase relationships",
+      "Effective stress",
+      "Permeability",
+      "Consolidation",
+      "Shear strength"
+    ],
+    "reading": [
+      [
+        "MIT OpenCourseWare engineering",
+        "https://ocw.mit.edu/"
+      ],
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/details/books/university-physics-volume-1"
+      ]
+    ],
+    "note": "Select a study topic. Historical course title; confirm your current registration.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "source": "https://studylib.net/doc/27460476/dokumen.tips-handbook-inner-11-lautech",
+    "sourceLabel": "LAUTECH Engineering handbook 2014/2015 — historical reference",
+    "mode": "Historical handbook reference",
+    "id": "handbook-eng-cve-312",
+    "code": "CVE 312",
+    "title": "Civil Engineering Materials",
+    "department": "Civil Engineering",
+    "level": 300,
+    "semester": "Second semester",
+    "topics": [
+      "Cement",
+      "Aggregates",
+      "Concrete",
+      "Steel",
+      "Timber",
+      "Material testing"
+    ],
+    "reading": [
+      [
+        "MIT OpenCourseWare engineering",
+        "https://ocw.mit.edu/"
+      ],
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/details/books/university-physics-volume-1"
+      ]
+    ],
+    "note": "Select a study topic. Historical course title; confirm your current registration.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "source": "https://studylib.net/doc/27460476/dokumen.tips-handbook-inner-11-lautech",
+    "sourceLabel": "LAUTECH Engineering handbook 2014/2015 — historical reference",
+    "mode": "Historical handbook reference",
+    "id": "handbook-eng-cve-401",
+    "code": "CVE 401",
+    "title": "Project Methodology",
+    "department": "Civil Engineering",
+    "level": 400,
+    "semester": "First semester",
+    "topics": [
+      "Research question",
+      "Literature review",
+      "Methods",
+      "Data analysis",
+      "Reporting"
+    ],
+    "reading": [
+      [
+        "MIT OpenCourseWare engineering",
+        "https://ocw.mit.edu/"
+      ],
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/details/books/university-physics-volume-1"
+      ]
+    ],
+    "note": "Select a study topic. Historical course title; confirm your current registration.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "source": "https://studylib.net/doc/27460476/dokumen.tips-handbook-inner-11-lautech",
+    "sourceLabel": "LAUTECH Engineering handbook 2014/2015 — historical reference",
+    "mode": "Historical handbook reference",
+    "id": "handbook-eng-cve-403",
+    "code": "CVE 403",
+    "title": "Quantity Surveying and Estimating",
+    "department": "Civil Engineering",
+    "level": 400,
+    "semester": "First semester",
+    "topics": [
+      "Measurement",
+      "Take-off",
+      "Unit rates",
+      "Bills of quantities",
+      "Cost control"
+    ],
+    "reading": [
+      [
+        "MIT OpenCourseWare engineering",
+        "https://ocw.mit.edu/"
+      ],
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/details/books/university-physics-volume-1"
+      ]
+    ],
+    "note": "Select a study topic. Historical course title; confirm your current registration.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "source": "https://studylib.net/doc/27460476/dokumen.tips-handbook-inner-11-lautech",
+    "sourceLabel": "LAUTECH Engineering handbook 2014/2015 — historical reference",
+    "mode": "Historical handbook reference",
+    "id": "handbook-eng-cve-405",
+    "code": "CVE 405",
+    "title": "Foundation Engineering",
+    "department": "Civil Engineering",
+    "level": 400,
+    "semester": "First semester",
+    "topics": [
+      "Site investigation",
+      "Bearing capacity concepts",
+      "Settlement",
+      "Foundation types",
+      "Design constraints"
+    ],
+    "reading": [
+      [
+        "MIT OpenCourseWare engineering",
+        "https://ocw.mit.edu/"
+      ],
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/details/books/university-physics-volume-1"
+      ]
+    ],
+    "note": "Select a study topic. Historical course title; confirm your current registration.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "source": "https://studylib.net/doc/27460476/dokumen.tips-handbook-inner-11-lautech",
+    "sourceLabel": "LAUTECH Engineering handbook 2014/2015 — historical reference",
+    "mode": "Historical handbook reference",
+    "id": "handbook-eng-cve-407",
+    "code": "CVE 407",
+    "title": "Design of Structures II",
+    "department": "Civil Engineering",
+    "level": 400,
+    "semester": "First semester",
+    "topics": [
+      "Structural systems",
+      "Load combinations",
+      "Serviceability",
+      "Member design concepts",
+      "Detailing"
+    ],
+    "reading": [
+      [
+        "MIT OpenCourseWare engineering",
+        "https://ocw.mit.edu/"
+      ],
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/details/books/university-physics-volume-1"
+      ]
+    ],
+    "note": "Select a study topic. Historical course title; confirm your current registration.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "source": "https://studylib.net/doc/27460476/dokumen.tips-handbook-inner-11-lautech",
+    "sourceLabel": "LAUTECH Engineering handbook 2014/2015 — historical reference",
+    "mode": "Historical handbook reference",
+    "id": "handbook-eng-cve-409",
+    "code": "CVE 409",
+    "title": "Structural Analysis II",
+    "department": "Civil Engineering",
+    "level": 400,
+    "semester": "First semester",
+    "topics": [
+      "Indeterminate structures",
+      "Compatibility",
+      "Moment distribution",
+      "Matrix methods"
+    ],
+    "reading": [
+      [
+        "MIT OpenCourseWare engineering",
+        "https://ocw.mit.edu/"
+      ],
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/details/books/university-physics-volume-1"
+      ]
+    ],
+    "note": "Select a study topic. Historical course title; confirm your current registration.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "source": "https://studylib.net/doc/27460476/dokumen.tips-handbook-inner-11-lautech",
+    "sourceLabel": "LAUTECH Engineering handbook 2014/2015 — historical reference",
+    "mode": "Historical handbook reference",
+    "id": "handbook-eng-cve-411",
+    "code": "CVE 411",
+    "title": "Environmental Engineering",
+    "department": "Civil Engineering",
+    "level": 400,
+    "semester": "First semester",
+    "topics": [
+      "Water quality",
+      "Water treatment",
+      "Wastewater",
+      "Solid waste",
+      "Environmental protection"
+    ],
+    "reading": [
+      [
+        "MIT OpenCourseWare engineering",
+        "https://ocw.mit.edu/"
+      ],
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/details/books/university-physics-volume-1"
+      ]
+    ],
+    "note": "Select a study topic. Historical course title; confirm your current registration.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "source": "https://studylib.net/doc/27460476/dokumen.tips-handbook-inner-11-lautech",
+    "sourceLabel": "LAUTECH Engineering handbook 2014/2015 — historical reference",
+    "mode": "Historical handbook reference",
+    "id": "handbook-eng-cve-413",
+    "code": "CVE 413",
+    "title": "Highway Engineering",
+    "department": "Civil Engineering",
+    "level": 400,
+    "semester": "First semester",
+    "topics": [
+      "Highway planning",
+      "Geometric design",
+      "Pavement materials",
+      "Drainage",
+      "Maintenance"
+    ],
+    "reading": [
+      [
+        "MIT OpenCourseWare engineering",
+        "https://ocw.mit.edu/"
+      ],
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/details/books/university-physics-volume-1"
+      ]
+    ],
+    "note": "Select a study topic. Historical course title; confirm your current registration.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "source": "https://studylib.net/doc/27460476/dokumen.tips-handbook-inner-11-lautech",
+    "sourceLabel": "LAUTECH Engineering handbook 2014/2015 — historical reference",
+    "mode": "Historical handbook reference",
+    "id": "handbook-eng-cve-415",
+    "code": "CVE 415",
+    "title": "Civil Engineering Practice",
+    "department": "Civil Engineering",
+    "level": 400,
+    "semester": "First semester",
+    "topics": [
+      "Professional ethics",
+      "Contracts",
+      "Project management",
+      "Safety",
+      "Quality assurance"
+    ],
+    "reading": [
+      [
+        "MIT OpenCourseWare engineering",
+        "https://ocw.mit.edu/"
+      ],
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/details/books/university-physics-volume-1"
+      ]
+    ],
+    "note": "Select a study topic. Historical course title; confirm your current registration.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "source": "https://studylib.net/doc/27460476/dokumen.tips-handbook-inner-11-lautech",
+    "sourceLabel": "LAUTECH Engineering handbook 2014/2015 — historical reference",
+    "mode": "Historical handbook reference",
+    "id": "handbook-eng-cve-501",
+    "code": "CVE 501",
+    "title": "Hydraulics and Hydrology II",
+    "department": "Civil Engineering",
+    "level": 500,
+    "semester": "First semester",
+    "topics": [
+      "Pipe networks",
+      "Open channel flow",
+      "Rainfall runoff",
+      "Hydrographs",
+      "Hydraulic design principles"
+    ],
+    "reading": [
+      [
+        "MIT OpenCourseWare engineering",
+        "https://ocw.mit.edu/"
+      ],
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/details/books/university-physics-volume-1"
+      ]
+    ],
+    "note": "Select a study topic. Historical course title; confirm your current registration.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "source": "https://studylib.net/doc/27460476/dokumen.tips-handbook-inner-11-lautech",
+    "sourceLabel": "LAUTECH Engineering handbook 2014/2015 — historical reference",
+    "mode": "Historical handbook reference",
+    "id": "handbook-eng-che-401",
+    "code": "CHE 401",
+    "title": "Chemical Reaction Engineering",
+    "department": "Chemical Engineering",
+    "level": 400,
+    "semester": "First semester",
+    "topics": [
+      "Reaction kinetics",
+      "Ideal reactors",
+      "Conversion",
+      "Residence time",
+      "Catalysis"
+    ],
+    "reading": [
+      [
+        "MIT OpenCourseWare engineering",
+        "https://ocw.mit.edu/"
+      ],
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/details/books/university-physics-volume-1"
+      ]
+    ],
+    "note": "Select a study topic. Historical course title; confirm your current registration.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "source": "https://studylib.net/doc/27460476/dokumen.tips-handbook-inner-11-lautech",
+    "sourceLabel": "LAUTECH Engineering handbook 2014/2015 — historical reference",
+    "mode": "Historical handbook reference",
+    "id": "handbook-eng-che-403",
+    "code": "CHE 403",
+    "title": "Transport Phenomena III (Heat Transfer Operations)",
+    "department": "Chemical Engineering",
+    "level": 400,
+    "semester": "First semester",
+    "topics": [
+      "Conduction",
+      "Convection",
+      "Radiation",
+      "Heat exchangers",
+      "Boiling and condensation"
+    ],
+    "reading": [
+      [
+        "MIT OpenCourseWare engineering",
+        "https://ocw.mit.edu/"
+      ],
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/details/books/university-physics-volume-1"
+      ]
+    ],
+    "note": "Select a study topic. Historical course title; confirm your current registration.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "source": "https://studylib.net/doc/27460476/dokumen.tips-handbook-inner-11-lautech",
+    "sourceLabel": "LAUTECH Engineering handbook 2014/2015 — historical reference",
+    "mode": "Historical handbook reference",
+    "id": "handbook-eng-che-413",
+    "code": "CHE 413",
+    "title": "Chemical Engineering Analysis III",
+    "department": "Chemical Engineering",
+    "level": 400,
+    "semester": "First semester",
+    "topics": [
+      "Process models",
+      "Dynamic analysis",
+      "Regression",
+      "Experimental design"
+    ],
+    "reading": [
+      [
+        "MIT OpenCourseWare engineering",
+        "https://ocw.mit.edu/"
+      ],
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/details/books/university-physics-volume-1"
+      ]
+    ],
+    "note": "Select a study topic. Historical course title; confirm your current registration.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "source": "https://studylib.net/doc/27460476/dokumen.tips-handbook-inner-11-lautech",
+    "sourceLabel": "LAUTECH Engineering handbook 2014/2015 — historical reference",
+    "mode": "Historical handbook reference",
+    "id": "handbook-eng-che-405",
+    "code": "CHE 405",
+    "title": "Chemical Engineering Laboratory III",
+    "department": "Chemical Engineering",
+    "level": 400,
+    "semester": "First semester",
+    "topics": [
+      "Experimental design",
+      "Measurement uncertainty",
+      "Heat transfer experiments",
+      "Data analysis",
+      "Reporting"
+    ],
+    "reading": [
+      [
+        "MIT OpenCourseWare engineering",
+        "https://ocw.mit.edu/"
+      ],
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/details/books/university-physics-volume-1"
+      ]
+    ],
+    "note": "Select a study topic. Historical course title; confirm your current registration.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "source": "https://studylib.net/doc/27460476/dokumen.tips-handbook-inner-11-lautech",
+    "sourceLabel": "LAUTECH Engineering handbook 2014/2015 — historical reference",
+    "mode": "Historical handbook reference",
+    "id": "handbook-eng-che-501",
+    "code": "CHE 501",
+    "title": "Process Dynamics and Control",
+    "department": "Chemical Engineering",
+    "level": 500,
+    "semester": "First semester",
+    "topics": [
+      "Dynamic models",
+      "Laplace transforms",
+      "Feedback",
+      "Stability",
+      "Process control"
+    ],
+    "reading": [
+      [
+        "MIT OpenCourseWare engineering",
+        "https://ocw.mit.edu/"
+      ],
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/details/books/university-physics-volume-1"
+      ]
+    ],
+    "note": "Select a study topic. Historical course title; confirm your current registration.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "source": "https://studylib.net/doc/27460476/dokumen.tips-handbook-inner-11-lautech",
+    "sourceLabel": "LAUTECH Engineering handbook 2014/2015 — historical reference",
+    "mode": "Historical handbook reference",
+    "id": "handbook-eng-che-502",
+    "code": "CHE 502",
+    "title": "Industrial Chemical Operations and Management",
+    "department": "Chemical Engineering",
+    "level": 500,
+    "semester": "Second semester",
+    "topics": [
+      "Material and energy balances",
+      "Process integration",
+      "Industrial processes",
+      "Quality",
+      "Safety"
+    ],
+    "reading": [
+      [
+        "MIT OpenCourseWare engineering",
+        "https://ocw.mit.edu/"
+      ],
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/details/books/university-physics-volume-1"
+      ]
+    ],
+    "note": "Select a study topic. Historical course title; confirm your current registration.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "source": "https://studylib.net/doc/27460476/dokumen.tips-handbook-inner-11-lautech",
+    "sourceLabel": "LAUTECH Engineering handbook 2014/2015 — historical reference",
+    "mode": "Historical handbook reference",
+    "id": "handbook-eng-che-503",
+    "code": "CHE 503",
+    "title": "Chemical Engineering Process Design I",
+    "department": "Chemical Engineering",
+    "level": 500,
+    "semester": "First semester",
+    "topics": [
+      "Process flowsheets",
+      "Equipment selection principles",
+      "Mass balances",
+      "Costing",
+      "Safety"
+    ],
+    "reading": [
+      [
+        "MIT OpenCourseWare engineering",
+        "https://ocw.mit.edu/"
+      ],
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/details/books/university-physics-volume-1"
+      ]
+    ],
+    "note": "Select a study topic. Historical course title; confirm your current registration.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "source": "https://studylib.net/doc/27460476/dokumen.tips-handbook-inner-11-lautech",
+    "sourceLabel": "LAUTECH Engineering handbook 2014/2015 — historical reference",
+    "mode": "Historical handbook reference",
+    "id": "handbook-eng-age-313",
+    "code": "AGE 313",
+    "title": "Agricultural Mechanization",
+    "department": "Agricultural Engineering",
+    "level": 300,
+    "semester": "First semester",
+    "topics": [
+      "Farm power",
+      "Machine selection",
+      "Field capacity",
+      "Field efficiency",
+      "Safety"
+    ],
+    "reading": [
+      [
+        "MIT OpenCourseWare engineering",
+        "https://ocw.mit.edu/"
+      ],
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/details/books/university-physics-volume-1"
+      ]
+    ],
+    "note": "Select a study topic. Historical course title; confirm your current registration.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "source": "https://studylib.net/doc/27460476/dokumen.tips-handbook-inner-11-lautech",
+    "sourceLabel": "LAUTECH Engineering handbook 2014/2015 — historical reference",
+    "mode": "Historical handbook reference",
+    "id": "handbook-eng-age-407",
+    "code": "AGE 407",
+    "title": "Hydraulic Engineering I",
+    "department": "Agricultural Engineering",
+    "level": 400,
+    "semester": "First semester",
+    "topics": [
+      "Fluid properties",
+      "Pressure",
+      "Pipe flow",
+      "Head loss",
+      "Pumps"
+    ],
+    "reading": [
+      [
+        "MIT OpenCourseWare engineering",
+        "https://ocw.mit.edu/"
+      ],
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/details/books/university-physics-volume-1"
+      ]
+    ],
+    "note": "Select a study topic. Historical course title; confirm your current registration.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "source": "https://studylib.net/doc/27460476/dokumen.tips-handbook-inner-11-lautech",
+    "sourceLabel": "LAUTECH Engineering handbook 2014/2015 — historical reference",
+    "mode": "Historical handbook reference",
+    "id": "handbook-eng-age-411",
+    "code": "AGE 411",
+    "title": "Irrigation Engineering I",
+    "department": "Agricultural Engineering",
+    "level": 400,
+    "semester": "First semester",
+    "topics": [
+      "Crop water needs",
+      "Soil water",
+      "Irrigation methods",
+      "Water distribution",
+      "Efficiency"
+    ],
+    "reading": [
+      [
+        "MIT OpenCourseWare engineering",
+        "https://ocw.mit.edu/"
+      ],
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/details/books/university-physics-volume-1"
+      ]
+    ],
+    "note": "Select a study topic. Historical course title; confirm your current registration.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "source": "https://studylib.net/doc/27460476/dokumen.tips-handbook-inner-11-lautech",
+    "sourceLabel": "LAUTECH Engineering handbook 2014/2015 — historical reference",
+    "mode": "Historical handbook reference",
+    "id": "handbook-eng-age-413",
+    "code": "AGE 413",
+    "title": "Agricultural Power I",
+    "department": "Agricultural Engineering",
+    "level": 400,
+    "semester": "First semester",
+    "topics": [
+      "Power sources",
+      "Engine concepts",
+      "Torque",
+      "Power",
+      "Efficiency"
+    ],
+    "reading": [
+      [
+        "MIT OpenCourseWare engineering",
+        "https://ocw.mit.edu/"
+      ],
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/details/books/university-physics-volume-1"
+      ]
+    ],
+    "note": "Select a study topic. Historical course title; confirm your current registration.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "source": "https://studylib.net/doc/27460476/dokumen.tips-handbook-inner-11-lautech",
+    "sourceLabel": "LAUTECH Engineering handbook 2014/2015 — historical reference",
+    "mode": "Historical handbook reference",
+    "id": "handbook-eng-age-415",
+    "code": "AGE 415",
+    "title": "Agricultural Machinery I",
+    "department": "Agricultural Engineering",
+    "level": 400,
+    "semester": "First semester",
+    "topics": [
+      "Tillage",
+      "Planting machinery",
+      "Field capacity",
+      "Maintenance",
+      "Safety"
+    ],
+    "reading": [
+      [
+        "MIT OpenCourseWare engineering",
+        "https://ocw.mit.edu/"
+      ],
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/details/books/university-physics-volume-1"
+      ]
+    ],
+    "note": "Select a study topic. Historical course title; confirm your current registration.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "source": "https://studylib.net/doc/27460476/dokumen.tips-handbook-inner-11-lautech",
+    "sourceLabel": "LAUTECH Engineering handbook 2014/2015 — historical reference",
+    "mode": "Historical handbook reference",
+    "id": "handbook-eng-age-417",
+    "code": "AGE 417",
+    "title": "Farm Structures and Environmental Control",
+    "department": "Agricultural Engineering",
+    "level": 400,
+    "semester": "First semester",
+    "topics": [
+      "Farm buildings",
+      "Ventilation",
+      "Thermal comfort",
+      "Drainage",
+      "Safety"
+    ],
+    "reading": [
+      [
+        "MIT OpenCourseWare engineering",
+        "https://ocw.mit.edu/"
+      ],
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/details/books/university-physics-volume-1"
+      ]
+    ],
+    "note": "Select a study topic. Historical course title; confirm your current registration.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "source": "https://studylib.net/doc/27460476/dokumen.tips-handbook-inner-11-lautech",
+    "sourceLabel": "LAUTECH Engineering handbook 2014/2015 — historical reference",
+    "mode": "Historical handbook reference",
+    "id": "handbook-eng-age-421",
+    "code": "AGE 421",
+    "title": "Farm Electrification",
+    "department": "Agricultural Engineering",
+    "level": 400,
+    "semester": "First semester",
+    "topics": [
+      "Electrical energy",
+      "Loads",
+      "Circuits",
+      "Protection concepts",
+      "Electrical safety"
+    ],
+    "reading": [
+      [
+        "MIT OpenCourseWare engineering",
+        "https://ocw.mit.edu/"
+      ],
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/details/books/university-physics-volume-1"
+      ]
+    ],
+    "note": "Select a study topic. Historical course title; confirm your current registration.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "source": "https://studylib.net/doc/27460476/dokumen.tips-handbook-inner-11-lautech",
+    "sourceLabel": "LAUTECH Engineering handbook 2014/2015 — historical reference",
+    "mode": "Historical handbook reference",
+    "id": "handbook-eng-mee-321",
+    "code": "MEE 321",
+    "title": "Strength of Materials II",
+    "department": "Mechanical Engineering",
+    "level": 300,
+    "semester": "First semester",
+    "topics": [
+      "Stress and strain",
+      "Bending",
+      "Torsion",
+      "Combined loading",
+      "Deflection"
+    ],
+    "reading": [
+      [
+        "MIT OpenCourseWare engineering",
+        "https://ocw.mit.edu/"
+      ],
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/details/books/university-physics-volume-1"
+      ]
+    ],
+    "note": "Select a study topic. Historical course title; confirm your current registration.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "source": "https://studylib.net/doc/27460476/dokumen.tips-handbook-inner-11-lautech",
+    "sourceLabel": "LAUTECH Engineering handbook 2014/2015 — historical reference",
+    "mode": "Historical handbook reference",
+    "id": "handbook-eng-mee-323",
+    "code": "MEE 323",
+    "title": "Machine Design I",
+    "department": "Mechanical Engineering",
+    "level": 300,
+    "semester": "First semester",
+    "topics": [
+      "Design loads",
+      "Material selection",
+      "Failure theories",
+      "Machine elements",
+      "Safety factors"
+    ],
+    "reading": [
+      [
+        "MIT OpenCourseWare engineering",
+        "https://ocw.mit.edu/"
+      ],
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/details/books/university-physics-volume-1"
+      ]
+    ],
+    "note": "Select a study topic. Historical course title; confirm your current registration.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "source": "https://studylib.net/doc/27460476/dokumen.tips-handbook-inner-11-lautech",
+    "sourceLabel": "LAUTECH Engineering handbook 2014/2015 — historical reference",
+    "mode": "Historical handbook reference",
+    "id": "handbook-eng-mee-391",
+    "code": "MEE 391",
+    "title": "Metallurgy",
+    "department": "Mechanical Engineering",
+    "level": 300,
+    "semester": "First semester",
+    "topics": [
+      "Crystal structures",
+      "Phase diagrams",
+      "Heat treatment",
+      "Mechanical properties",
+      "Corrosion"
+    ],
+    "reading": [
+      [
+        "MIT OpenCourseWare engineering",
+        "https://ocw.mit.edu/"
+      ],
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/details/books/university-physics-volume-1"
+      ]
+    ],
+    "note": "Select a study topic. Historical course title; confirm your current registration.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "source": "https://studylib.net/doc/27460476/dokumen.tips-handbook-inner-11-lautech",
+    "sourceLabel": "LAUTECH Engineering handbook 2014/2015 — historical reference",
+    "mode": "Historical handbook reference",
+    "id": "handbook-eng-mee-313",
+    "code": "MEE 313",
+    "title": "Workshop Practice",
+    "department": "Mechanical Engineering",
+    "level": 300,
+    "semester": "First semester",
+    "topics": [
+      "Workshop safety",
+      "Measurement",
+      "Machining concepts",
+      "Joining",
+      "Inspection"
+    ],
+    "reading": [
+      [
+        "MIT OpenCourseWare engineering",
+        "https://ocw.mit.edu/"
+      ],
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/details/books/university-physics-volume-1"
+      ]
+    ],
+    "note": "Select a study topic. Historical course title; confirm your current registration.",
+    "questions": [],
+    "lessons": []
+  }
+]);
