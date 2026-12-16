@@ -8,10 +8,10 @@ const root=process.cwd();
 const server=http.createServer(async(req,res)=>{try{const p=resolve(root,'.'+new URL(req.url,'http://localhost').pathname);if(!p.startsWith(root+'/'))throw Error();res.setHeader('Content-Type',({'.html':'text/html','.js':'application/javascript','.svg':'image/svg+xml','.css':'text/css'})[extname(p)]||'application/octet-stream');res.end(await readFile(p));}catch{res.statusCode=404;res.end('Not found')}});
 const mock=`export function createClient(){
 const get=()=>sessionStorage.getItem('mockState')||'guest', access=()=>get()==='approved', user=()=>get()==='guest'?null:{id:'synthetic-candidate'};
-let callback;
+let callback;window.protectedReads=0;
 window.mockSignOut=()=>{sessionStorage.setItem('mockState','guest');callback?.('SIGNED_OUT',null)};
 const content={guide:{steps:'Protected registration roadmap',checklist:['Protected checklist']},modules:[{title:'Protected lesson',lesson:'PRIVATE LESSON FIXTURE',example:'Example',essay:'Essay',answer:'PRIVATE ANSWER FIXTURE',questions:[{q:'PRIVATE MOCK QUESTION FIXTURE',c:'A',w:['B','C'],explanation:'PRIVATE REVIEW FIXTURE'}]}]};
-return {auth:{getSession:async()=>({data:{session:user()?{user:user()}:null}}),onAuthStateChange:cb=>{callback=cb;return {}},signOut:async()=>window.mockSignOut()},rpc:async(n)=>({data:n==='twd_academy_paid'?access():n==='twd_academy_guides_ready'?true:n==='twd_academy_payment_v3'?{ready:true}:false}),from(table){const query={select(){return query},eq(){return query},order(){return query},limit(){return query},maybeSingle:async()=>({data:table==='twd_academy_content'&&access()?content:null}),upsert:async()=>({}),then(ok){return Promise.resolve({data:[]}).then(ok)}};return query}};
+return {auth:{getSession:async()=>({data:{session:user()?{user:user()}:null}}),onAuthStateChange:cb=>{callback=cb;return {}},signOut:async()=>window.mockSignOut()},rpc:async(n)=>({data:n==='twd_academy_paid'?access():n==='twd_academy_guides_ready'?true:n==='twd_academy_payment_v3'?{ready:true}:false}),from(table){if(table==='twd_academy_content')window.protectedReads++;const query={select(){return query},eq(){return query},order(){return query},limit(){return query},maybeSingle:async()=>({data:table==='twd_academy_content'&&access()?content:null}),upsert:async()=>({}),then(ok){return Promise.resolve({data:[]}).then(ok)}};return query}};
 }`;
 await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
 try{browser=await chromium.launch({headless:true});const base='http://127.0.0.1:'+server.address().port;
@@ -21,15 +21,16 @@ try{browser=await chromium.launch({headless:true});const base='http://127.0.0.1:
  for(const state of ['guest','unpaid','pending']){
   await page.goto(base+'/professional-academy.html');
   await page.evaluate(s=>sessionStorage.setItem('mockState',s),state);
-  for(const track of ['COREN','NSE','CORBON','ICAN','IELTS-A','TOEFL']){
+  for(const track of bodies.map(b=>b.id)){
    await page.goto(base+'/professional-academy.html?track='+track+'#'+track);
    await page.locator('#premium').getByText('Academy access locked.').waitFor();
    await page.waitForFunction(()=>!document.getElementById('status').textContent.includes('Connecting'));
    assert.equal(await page.locator('#startExam').count(),0);
+   assert.equal(await page.evaluate(()=>window.protectedReads),0,'Unpaid browser must not request protected content');
    assert.equal(await page.locator('#exam').isVisible(),false);
    assert.equal(await page.locator('body').innerText().then(t=>t.includes('PRIVATE MOCK QUESTION FIXTURE')),false);
   }
-  console.log('PASS '+state+' cannot open COREN or five other representative exam tracks');
+  console.log('PASS '+state+' cannot load protected questions for any of the 51 exam tracks (zero protected requests)');
  }
  await page.evaluate(()=>sessionStorage.setItem('mockState','approved'));
  await page.goto(base+'/professional-academy.html?track=COREN#COREN');
