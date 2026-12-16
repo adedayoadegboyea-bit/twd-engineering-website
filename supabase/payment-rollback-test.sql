@@ -71,7 +71,7 @@ begin
  -- Academy receipt and access, using a different synthetic reference.
  execute 'set local role authenticated';
  if public.twd_academy_payment_v3('ready','{}')->>'ready' is distinct from 'true' then raise exception 'Academy content or administrator readiness failed';end if;
- result:=public.twd_academy_payment_v3('submit',jsonb_build_object('bank','Moniepoint','reference',ref||'-ACADEMY','paid_on',current_date,'payer','Synthetic customer','receipt_type','application/pdf','receipt_base64',receipt));
+ result:=public.twd_academy_payment_v3('submit',jsonb_build_object('bank','Moniepoint','track','COREN','reference',ref||'-ACADEMY','paid_on',current_date,'payer','Synthetic customer','receipt_type','application/pdf','receipt_base64',receipt));
  ac_id:=(result->>'id')::uuid;
  if public.twd_academy_paid() then raise exception 'Academy access released before approval';end if;
  perform set_config('request.jwt.claim.sub',reviewer::text,true);
@@ -85,6 +85,8 @@ begin
  if not public.twd_academy_paid() then raise exception 'Academy access not released';end if;
  execute 'reset role';
  if (select count(*) from twd_payment_private.outbox where order_id=ac_id and event in ('admin_pending','customer_pending','customer_approved'))<>3 then raise exception 'Academy email queue incomplete';end if;
+ if not exists(select 1 from twd_payment_private.outbox where order_id=ac_id and event='admin_pending' and message like '%Selected examination: COREN%' and link like '%payment-review.html?service=academy&id=%') then raise exception 'Management email review link missing';end if;
+ if not exists(select 1 from twd_payment_private.outbox where order_id=ac_id and event='customer_approved' and link like '%professional-academy.html?track=COREN#COREN') then raise exception 'Selected examination access link missing';end if;
 end
 $test$;
 rollback;
