@@ -7,7 +7,7 @@ import {bodies} from '../professional-academy-data.js';
 const root=process.cwd();
 const server=http.createServer(async(req,res)=>{try{const p=resolve(root,'.'+new URL(req.url,'http://localhost').pathname);if(!p.startsWith(root+'/'))throw Error();res.setHeader('Content-Type',({'.html':'text/html','.js':'application/javascript','.svg':'image/svg+xml','.css':'text/css'})[extname(p)]||'application/octet-stream');res.end(await readFile(p));}catch{res.statusCode=404;res.end('Not found')}});
 const mock=`export function createClient(){
-const get=()=>sessionStorage.getItem('mockState')||'guest', access=()=>['approved','admin'].includes(get()), user=()=>get()==='guest'?null:{id:'synthetic-candidate'};
+const get=()=>sessionStorage.getItem('mockState')||'guest', access=()=>get()==='approved', user=()=>get()==='guest'?null:{id:'synthetic-candidate'};
 let callback;window.protectedReads=0;
 window.mockSignOut=()=>{sessionStorage.setItem('mockState','guest');callback?.('SIGNED_OUT',null)};
 const content={guide:{steps:'Protected registration roadmap',checklist:['Protected checklist']},modules:[{title:'Protected lesson',lesson:'PRIVATE LESSON FIXTURE',example:'Example',essay:'Essay',answer:'PRIVATE ANSWER FIXTURE',questions:[{q:'PRIVATE MOCK QUESTION FIXTURE',c:'A',w:['B','C'],explanation:'PRIVATE REVIEW FIXTURE'}]}]};
@@ -18,12 +18,13 @@ try{browser=await chromium.launch({headless:true});const base='http://127.0.0.1:
  const ctx=await browser.newContext();
  await ctx.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm',r=>r.fulfill({contentType:'application/javascript',headers:{'Access-Control-Allow-Origin':'*'},body:mock}));
  const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
- for(const state of ['guest','unpaid','pending']){
+ for(const state of ['guest','unpaid','pending','admin']){
   await page.goto(base+'/professional-academy.html');
   await page.evaluate(s=>sessionStorage.setItem('mockState',s),state);
   for(const track of bodies.map(b=>b.id)){
    await page.goto(base+'/professional-academy.html?track='+track+'#'+track);
-   await page.locator('#premium').getByText('Academy access locked.').waitFor();
+   await page.waitForURL('**/professional-academy.html?checkout=1&track=*#payment');
+   await page.locator('#payment').waitFor();
    await page.waitForFunction(()=>!document.getElementById('status').textContent.includes('Connecting'));
    assert.equal(await page.locator('#startExam').count(),0);
    assert.equal(await page.evaluate(()=>window.protectedReads),0,'Unpaid browser must not request protected content');
@@ -44,11 +45,19 @@ try{browser=await chromium.launch({headless:true});const base='http://127.0.0.1:
   assert.equal(await page.locator('#exam').isVisible(),false);
   assert.equal(await page.evaluate(()=>window.protectedReads),0);
   assert.equal(await page.locator('#checkoutLogin').isVisible(),state==='guest');
-  assert.equal(await page.locator('#checkoutTransfer').isVisible(),state==='unpaid');
-  assert.equal(await page.locator('#checkoutContinue').isVisible(),['approved','admin'].includes(state));
-  if(state==='admin')assert.match(await page.locator('#checkoutNotice').innerText(),/complimentary/);
+  assert.equal(await page.locator('#checkoutTransfer').isVisible(),['unpaid','admin'].includes(state));
+  assert.equal(await page.locator('#checkoutContinue').isVisible(),state==='approved');
+  if(state==='admin')assert.match(await page.locator('#checkoutNotice').innerText(),/₦3,000/);
   console.log('PASS immediate checkout after clicking COREN title: '+state);
  }
+ await page.evaluate(()=>sessionStorage.setItem('mockState','unpaid'));
+ await page.goto(base+'/professional-academy.html');
+ await page.waitForFunction(()=>!document.getElementById('status').textContent.includes('Connecting'));
+ await page.selectOption('#trackSelect','COREN');
+ await page.waitForURL('**/professional-academy.html?checkout=1&track=COREN#payment');
+ await page.locator('#checkoutTransfer').waitFor();
+ assert.equal(await page.locator('#startExam').count(),0);
+ console.log('PASS dropdown selection opens ₦3000 checkout without exam');
  await page.evaluate(()=>sessionStorage.setItem('mockState','approved'));
  await page.goto(base+'/professional-academy.html?track=COREN#COREN');
  await page.locator('#startExam').waitFor();await page.click('#startExam');
@@ -64,7 +73,8 @@ try{browser=await chromium.launch({headless:true});const base='http://127.0.0.1:
  await page.locator('#startExam').waitFor();await page.click('#startExam');
  await page.getByText('PRIVATE MOCK QUESTION FIXTURE').waitFor();
  await page.evaluate(()=>window.mockSignOut());
- await page.locator('#premium').getByText('Academy access locked.').waitFor();
+ await page.waitForURL('**/professional-academy.html?checkout=1&track=TOEFL#payment');
+ await page.locator('#payment').waitFor();
  assert.equal(await page.locator('#exam').isVisible(),false);
  assert.deepEqual(errors,[]);
  console.log('PASS approved candidate can take exam; revoked access blocks retake; logout clears exam');
