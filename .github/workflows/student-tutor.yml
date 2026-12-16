@@ -1,0 +1,49 @@
+name: Deploy free student live tutor
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/functions/student-tutor/**'
+      - '.github/workflows/student-tutor.yml'
+permissions:
+  contents: read
+concurrency:
+  group: student-tutor
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Supabase CLI
+        run: |
+          test -n "$SUPABASE_ACCESS_TOKEN"
+          curl --fail --location --retry 3 --retry-all-errors --silent --show-error https://github.com/supabase/cli/releases/download/v3.6.0/supabase_3.6.0_linux_amd64.tar.gz -o "$RUNNER_TEMP/supabase.tar.gz"
+          echo "cbba6a39960ff3b4ca8c8052c0ae41dd150d15f0fa50fe1d86e29e2e96890327  $RUNNER_TEMP/supabase.tar.gz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/supabase-bin"
+          tar -xzf "$RUNNER_TEMP/supabase.tar.gz" -C "$RUNNER_TEMP/supabase-bin" supabase
+          echo "$RUNNER_TEMP/supabase-bin" >> "$GITHUB_PATH"
+      - name: Deploy verified-account AI tutor
+        run: supabase functions deploy student-tutor --project-ref dawrvqdrnunigmzehhim --no-verify-jwt --yes
+      - name: Check deployment and reject unauthenticated generation
+        run: |
+          python3 - <<'PY'
+          import json,urllib.request,urllib.error
+          url='https://dawrvqdrnunigmzehhim.supabase.co/functions/v1/student-tutor'
+          def post(body):
+              req=urllib.request.Request(url,data=json.dumps(body).encode(),headers={'Content-Type':'application/json'},method='POST')
+              try:
+                  with urllib.request.urlopen(req,timeout=40) as r:return r.status,json.load(r)
+              except urllib.error.HTTPError as e:return e.code,json.load(e)
+          status,body=post({'mode':'status'})
+          assert status==200 and isinstance(body.get('configured'),bool)
+          print('PASS live tutor deployed and readiness endpoint responds')
+          print('Live AI configuration present:',body['configured'])
+          status,body=post({'mode':'teach','context':'Synthetic check','syllabus':'','prompt':'Explain gravity'})
+          assert status==401
+          print('PASS unauthenticated requests cannot consume AI resources')
+          PY
