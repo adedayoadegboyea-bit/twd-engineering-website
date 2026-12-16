@@ -16,7 +16,7 @@ select public.twd_academy_owner() or exists(select 1 from public.twd_academy_adm
 $$;
 create or replace function public.twd_academy_paid() returns boolean
 language sql stable security definer set search_path='' as $$
-select public.twd_academy_is_admin() or exists(select 1 from public.twd_academy_payments where user_id=auth.uid() and status='approved');
+select exists(select 1 from auth.users u join public.twd_academy_payments p on p.user_id=u.id where u.id=auth.uid() and u.email_confirmed_at is not null and not coalesce(u.is_anonymous,false) and p.status='approved' and p.amount=3000 and p.verified_at is not null and p.verified_by is not null);
 $$;
 -- Fail closed until the entire curriculum is present and at least one verified administrator exists.
 create or replace function public.twd_academy_ready() returns boolean
