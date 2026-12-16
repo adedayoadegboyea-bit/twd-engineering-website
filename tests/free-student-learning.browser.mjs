@@ -10,7 +10,7 @@ import {commonCourses} from '../knowledge/student-common-courses.mjs';
 import {timetableCodes} from '../knowledge/lautech-current-codes.mjs';
 import {handbookClassrooms} from '../knowledge/lautech-handbook-classrooms.mjs';
 import {coursePractice} from '../knowledge/lautech-course-practice.mjs';
-assert.equal(handbookClassrooms.length,262);assert(handbookClassrooms.every(x=>x.code&&x.title&&x.topics.length>=4&&x.source));assert(Object.values(coursePractice).flat().length>=130);assert(Object.values(coursePractice).flat().every(q=>new Set([q.c,...q.w]).size===q.w.length+1));
+assert.equal(handbookClassrooms.length,303);assert(handbookClassrooms.every(x=>x.code&&x.title&&x.topics.length>=4&&x.source));assert(Object.values(coursePractice).flat().length>=130);assert(Object.values(coursePractice).flat().every(q=>new Set([q.c,...q.w]).size===q.w.length+1));
 assert(timetableCodes.length>=400);assert.equal(new Set(timetableCodes.map(x=>x.code)).size,timetableCodes.length);
 assert.equal(institutions.length,136);assert.equal(programmes.length,62);assert.equal(commonCourses.length,17);
 assert(programmes.every(p=>practice[p.id]?.length));
@@ -75,5 +75,21 @@ await page.selectOption('#courseTopic','Segmentation');await page.click('#teachN
 await page.click('[data-view=quiz]');await page.click('#start');assert.equal(await page.locator('#examForm fieldset').count(),2);await page.locator('#examForm input').first().check();await page.locator('#examForm button').click();assert.match(await page.locator('#result').textContent(),/Correct answer/);
 await page.selectOption('#department','Civil Engineering');await page.selectOption('#level','300 Level / Year 3');await page.selectOption('#semester','First semester');await page.selectOption('#course','handbook-eng-cve-305');await page.click('#openCourse');await page.click('[data-view=quiz]');await page.click('#start');assert.equal(await page.locator('#examForm fieldset').count(),12);
 console.log('PASS source-linked Marketing and Civil Engineering classrooms, topic menus and worked question banks');
+
+await page.goto(base+'/knowledge/students.html?institution=lautech');
+await page.selectOption('#department','Physiology');await page.selectOption('#level','300 Level / Year 3');await page.selectOption('#semester','First semester');await page.selectOption('#course','handbook-pio-pio-303');await page.click('#openCourse');
+assert.match(await page.locator('#lessonTitle').textContent(),/PIO 303.*Endocrinology/);assert.match(await page.locator('#tutorSyllabus').inputValue(),/Feedback regulation/);
+await page.locator('details').filter({has:page.locator('#tutorSyllabus')}).locator('summary').click();
+await page.fill('#tutorSyllabus','Pituitary gland\nThyroid hormones');await page.click('#applyOutline');assert.equal(await page.locator('#courseTopic option').count(),3);
+await page.unroute('https://dawrvqdrnunigmzehhim.supabase.co/functions/v1/student-tutor');
+await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm',r=>r.fulfill({contentType:'application/javascript',headers:{'Access-Control-Allow-Origin':'*'},body:'export function createClient(){return {auth:{getSession:async()=>({data:{session:{access_token:"browser-test-token"}}})}}}'}));
+const api='https://dawrvqdrnunigmzehhim.supabase.co/functions/v1/student-tutor';let calls=0;
+await page.route(api,async r=>{const body=r.request().postDataJSON();let answer=body.mode==='status'?{configured:true}:body.mode==='quiz'?{questions:[{q:'Mock topic question '+(++calls),c:'A',w:['B','C','D'],explanation:'Mocked worked answer'}]}:{reply:'Mocked lecture for '+body.prompt};await r.fulfill({contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify(answer)});});
+await page.click('#teachNextTopic');await page.getByText('Mocked lecture for Teach Pituitary gland',{exact:false}).waitFor();await page.click('#saveLecture');assert.match(await page.locator('#notebookStatus').textContent(),/saved on this device/);
+await page.click('#advanceLecture');await page.getByText('Mocked lecture for Teach Thyroid hormones',{exact:false}).waitFor();await page.click('#saveLecture');
+await page.click('#topicQuiz');await page.locator('#quizView').waitFor();await page.click('#saveQuizBank');await page.click('#newCourseQuestions');await page.locator('#quizView').waitFor();await page.click('#saveQuizBank');await page.click('#start');assert.equal(await page.locator('#examForm fieldset').count(),2);
+await page.reload();await page.selectOption('#department','Physiology');await page.selectOption('#level','300 Level / Year 3');await page.selectOption('#semester','First semester');await page.selectOption('#course','handbook-pio-pio-303');await page.click('#openCourse');await page.locator('#savedLectures summary').click();assert.equal(await page.locator('#savedLectureList button').count(),4);await page.click('[data-view=quiz]');await page.click('#start');assert.equal(await page.locator('#examForm fieldset').count(),2);
+await page.click('#clearSavedBank');assert.equal(await page.locator('#start').isDisabled(),true);
+console.log('PASS physiology reference, editable topic outline, mocked live lecture, next topic, local notebook, saved question accumulation and clearing');
 assert.deepEqual(errors,[]);console.log('PASS mocked worldwide search and missing course fallback; unavailable tests not fabricated');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
