@@ -8,6 +8,9 @@ import {programmes} from '../knowledge/lautech-programmes.mjs';
 import {practice} from '../knowledge/student-practice.mjs';
 import {commonCourses} from '../knowledge/student-common-courses.mjs';
 import {timetableCodes} from '../knowledge/lautech-current-codes.mjs';
+import {handbookClassrooms} from '../knowledge/lautech-handbook-classrooms.mjs';
+import {coursePractice} from '../knowledge/lautech-course-practice.mjs';
+assert.equal(handbookClassrooms.length,262);assert(handbookClassrooms.every(x=>x.code&&x.title&&x.topics.length>=4&&x.source));assert(Object.values(coursePractice).flat().length>=130);assert(Object.values(coursePractice).flat().every(q=>new Set([q.c,...q.w]).size===q.w.length+1));
 assert(timetableCodes.length>=400);assert.equal(new Set(timetableCodes.map(x=>x.code)).size,timetableCodes.length);
 assert.equal(institutions.length,136);assert.equal(programmes.length,62);assert.equal(commonCourses.length,17);
 assert(programmes.every(p=>practice[p.id]?.length));
@@ -63,5 +66,14 @@ await page.selectOption('#department','Accounting');await page.selectOption('#le
 assert.equal(await page.locator('#tutorView').isVisible(),true);await page.click('#teachFullCourse');assert.match(await page.locator('#tutorStatus').textContent(),/Add your registered course title/);
 await page.selectOption('#academicSession','2026/2027');assert.equal(await page.locator('#course').inputValue(),'other');await page.fill('#manualCourse','ACC 101 — Registered course title');await page.click('#openCourse');assert.match(await page.locator('#lessonMeta').textContent(),/2026\/2027/);
 console.log('PASS current timetable codes, corrected MTH 101, code-only title protection and 2026/2027 exact registration entry');
+
+await page.goto(base+'/knowledge/students.html?institution=lautech');
+await page.selectOption('#department','Marketing');await page.selectOption('#level','300 Level / Year 3');await page.selectOption('#semester','First semester');await page.selectOption('#course','handbook-mkt-mkt-303');await page.click('#openCourse');
+assert.match(await page.locator('#lessonTitle').textContent(),/MKT 303.*Principles of Marketing/);
+assert.equal(await page.locator('#tutorView').isVisible(),true);assert.match(await page.locator('#tutorSyllabus').inputValue(),/Segmentation/);
+await page.selectOption('#courseTopic','Segmentation');await page.click('#teachNextTopic');await page.getByText('Live AI is not configured or unavailable.',{exact:false}).waitFor();
+await page.click('[data-view=quiz]');await page.click('#start');assert.equal(await page.locator('#examForm fieldset').count(),2);await page.locator('#examForm input').first().check();await page.locator('#examForm button').click();assert.match(await page.locator('#result').textContent(),/Correct answer/);
+await page.selectOption('#department','Civil Engineering');await page.selectOption('#level','300 Level / Year 3');await page.selectOption('#semester','First semester');await page.selectOption('#course','handbook-eng-cve-305');await page.click('#openCourse');await page.click('[data-view=quiz]');await page.click('#start');assert.equal(await page.locator('#examForm fieldset').count(),12);
+console.log('PASS source-linked Marketing and Civil Engineering classrooms, topic menus and worked question banks');
 assert.deepEqual(errors,[]);console.log('PASS mocked worldwide search and missing course fallback; unavailable tests not fabricated');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
