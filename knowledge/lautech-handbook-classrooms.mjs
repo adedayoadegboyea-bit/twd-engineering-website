@@ -8108,3 +8108,1242 @@ handbookClassrooms.push(...[
     "lessons": []
   }
 ]);
+
+handbookClassrooms.push(...[
+  {
+    "id": "handbook-pio-pha-301",
+    "code": "PHA 301",
+    "title": "General Principles of Pharmacology",
+    "department": "Physiology",
+    "level": 300,
+    "semester": "First semester",
+    "source": "https://www.scribd.com/document/956796126/Course-Allocation-300l-2025-2026-Harmattan",
+    "sourceLabel": "LAUTECH Physiology 2025/2026 Harmattan schedule, publicly uploaded copy",
+    "mode": "2025/2026 schedule copy",
+    "topics": [
+      "Pharmacokinetics",
+      "Pharmacodynamics",
+      "Dose-response relationships",
+      "Receptors",
+      "Adverse effects"
+    ],
+    "reading": [
+      [
+        "OpenStax Anatomy and Physiology 2e",
+        "https://openstax.org/details/books/anatomy-and-physiology-2e"
+      ]
+    ],
+    "note": "Choose a study topic. Topic sequence is independently authored, not the official handout.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "id": "handbook-pio-pio-301",
+    "code": "PIO 301",
+    "title": "Reproductive Physiology",
+    "department": "Physiology",
+    "level": 300,
+    "semester": "First semester",
+    "source": "https://www.scribd.com/document/956796126/Course-Allocation-300l-2025-2026-Harmattan",
+    "sourceLabel": "LAUTECH Physiology 2025/2026 Harmattan schedule, publicly uploaded copy",
+    "mode": "2025/2026 schedule copy",
+    "topics": [
+      "Reproductive anatomy",
+      "Hormonal regulation",
+      "Menstrual cycle",
+      "Spermatogenesis",
+      "Fertilisation"
+    ],
+    "reading": [
+      [
+        "OpenStax Anatomy and Physiology 2e",
+        "https://openstax.org/details/books/anatomy-and-physiology-2e"
+      ]
+    ],
+    "note": "Choose a study topic. Topic sequence is independently authored, not the official handout.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "id": "handbook-pio-pio-303",
+    "code": "PIO 303",
+    "title": "Endocrinology",
+    "department": "Physiology",
+    "level": 300,
+    "semester": "First semester",
+    "source": "https://www.scribd.com/document/956796126/Course-Allocation-300l-2025-2026-Harmattan",
+    "sourceLabel": "LAUTECH Physiology 2025/2026 Harmattan schedule, publicly uploaded copy",
+    "mode": "2025/2026 schedule copy",
+    "topics": [
+      "Hormone classification",
+      "Feedback regulation",
+      "Pituitary gland",
+      "Thyroid hormones",
+      "Insulin and glucagon",
+      "Adrenal hormones"
+    ],
+    "reading": [
+      [
+        "OpenStax Anatomy and Physiology 2e",
+        "https://openstax.org/details/books/anatomy-and-physiology-2e"
+      ]
+    ],
+    "note": "Choose a study topic. Topic sequence is independently authored, not the official handout.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "id": "handbook-pio-pio-305",
+    "code": "PIO 305",
+    "title": "Neurophysiology I",
+    "department": "Physiology",
+    "level": 300,
+    "semester": "First semester",
+    "source": "https://www.scribd.com/document/956796126/Course-Allocation-300l-2025-2026-Harmattan",
+    "sourceLabel": "LAUTECH Physiology 2025/2026 Harmattan schedule, publicly uploaded copy",
+    "mode": "2025/2026 schedule copy",
+    "topics": [
+      "Neurons",
+      "Resting membrane potential",
+      "Action potentials",
+      "Synaptic transmission",
+      "Reflexes"
+    ],
+    "reading": [
+      [
+        "OpenStax Anatomy and Physiology 2e",
+        "https://openstax.org/details/books/anatomy-and-physiology-2e"
+      ]
+    ],
+    "note": "Choose a study topic. Topic sequence is independently authored, not the official handout.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "id": "handbook-pio-pio-307",
+    "code": "PIO 307",
+    "title": "Neurophysiology II",
+    "department": "Physiology",
+    "level": 300,
+    "semester": "First semester",
+    "source": "https://www.scribd.com/document/956796126/Course-Allocation-300l-2025-2026-Harmattan",
+    "sourceLabel": "LAUTECH Physiology 2025/2026 Harmattan schedule, publicly uploaded copy",
+    "mode": "2025/2026 schedule copy",
+    "topics": [
+      "Sensory pathways",
+      "Motor control",
+      "Autonomic nervous system",
+      "Higher brain functions",
+      "Sleep"
+    ],
+    "reading": [
+      [
+        "OpenStax Anatomy and Physiology 2e",
+        "https://openstax.org/details/books/anatomy-and-physiology-2e"
+      ]
+    ],
+    "note": "Choose a study topic. Topic sequence is independently authored, not the official handout.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "id": "handbook-pio-pio-309",
+    "code": "PIO 309",
+    "title": "Practical Physiology II",
+    "department": "Physiology",
+    "level": 300,
+    "semester": "First semester",
+    "source": "https://www.scribd.com/document/956796126/Course-Allocation-300l-2025-2026-Harmattan",
+    "sourceLabel": "LAUTECH Physiology 2025/2026 Harmattan schedule, publicly uploaded copy",
+    "mode": "2025/2026 schedule copy",
+    "topics": [
+      "Experimental design",
+      "Physiological measurements",
+      "Data interpretation",
+      "Measurement uncertainty",
+      "Laboratory reporting"
+    ],
+    "reading": [
+      [
+        "OpenStax Anatomy and Physiology 2e",
+        "https://openstax.org/details/books/anatomy-and-physiology-2e"
+      ]
+    ],
+    "note": "Choose a study topic. Topic sequence is independently authored, not the official handout.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "id": "handbook-pio-psg-311",
+    "code": "PSG 311",
+    "title": "Introduction to Psychology",
+    "department": "Physiology",
+    "level": 300,
+    "semester": "First semester",
+    "source": "https://www.scribd.com/document/956796126/Course-Allocation-300l-2025-2026-Harmattan",
+    "sourceLabel": "LAUTECH Physiology 2025/2026 Harmattan schedule, publicly uploaded copy",
+    "mode": "2025/2026 schedule copy",
+    "topics": [
+      "Perception",
+      "Learning",
+      "Memory",
+      "Motivation",
+      "Research methods"
+    ],
+    "reading": [
+      [
+        "OpenStax Anatomy and Physiology 2e",
+        "https://openstax.org/details/books/anatomy-and-physiology-2e"
+      ]
+    ],
+    "note": "Choose a study topic. Topic sequence is independently authored, not the official handout.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "id": "handbook-pio-psg-313",
+    "code": "PSG 313",
+    "title": "Nutrition in Exercise and Sport",
+    "department": "Physiology",
+    "level": 300,
+    "semester": "First semester",
+    "source": "https://www.scribd.com/document/956796126/Course-Allocation-300l-2025-2026-Harmattan",
+    "sourceLabel": "LAUTECH Physiology 2025/2026 Harmattan schedule, publicly uploaded copy",
+    "mode": "2025/2026 schedule copy",
+    "topics": [
+      "Energy metabolism",
+      "Macronutrients",
+      "Hydration",
+      "Exercise recovery",
+      "Nutrition assessment"
+    ],
+    "reading": [
+      [
+        "OpenStax Anatomy and Physiology 2e",
+        "https://openstax.org/details/books/anatomy-and-physiology-2e"
+      ]
+    ],
+    "note": "Choose a study topic. Topic sequence is independently authored, not the official handout.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "id": "handbook-pio-psg-315",
+    "code": "PSG 315",
+    "title": "Structural Bioinformatics",
+    "department": "Physiology",
+    "level": 300,
+    "semester": "First semester",
+    "source": "https://www.scribd.com/document/956796126/Course-Allocation-300l-2025-2026-Harmattan",
+    "sourceLabel": "LAUTECH Physiology 2025/2026 Harmattan schedule, publicly uploaded copy",
+    "mode": "2025/2026 schedule copy",
+    "topics": [
+      "Protein structure",
+      "Sequence comparison",
+      "Structural databases",
+      "Model assessment",
+      "Structure-function relationships"
+    ],
+    "reading": [
+      [
+        "OpenStax Anatomy and Physiology 2e",
+        "https://openstax.org/details/books/anatomy-and-physiology-2e"
+      ]
+    ],
+    "note": "Choose a study topic. Topic sequence is independently authored, not the official handout.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "id": "handbook-phy-phy-201",
+    "code": "PHY 201",
+    "title": "Fundamental Mechanics",
+    "department": "Pure and Applied Physics",
+    "level": 200,
+    "semester": "First semester",
+    "source": "https://studylib.net/doc/9028652/click-to-view",
+    "sourceLabel": "LAUTECH Applied Physics historical student handbook; confirm current title",
+    "mode": "Historical handbook reference",
+    "topics": [
+      "Particle kinematics",
+      "Newton's laws",
+      "Momentum",
+      "Work and energy",
+      "Rotational dynamics"
+    ],
+    "reading": [
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/subjects/science"
+      ],
+      [
+        "MIT OpenCourseWare",
+        "https://ocw.mit.edu/"
+      ]
+    ],
+    "note": "Choose a study topic. Topic sequence is independently authored, not the official handout.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "id": "handbook-phy-phy-203",
+    "code": "PHY 203",
+    "title": "Heat and Thermodynamics",
+    "department": "Pure and Applied Physics",
+    "level": 200,
+    "semester": "First semester",
+    "source": "https://studylib.net/doc/9028652/click-to-view",
+    "sourceLabel": "LAUTECH Applied Physics historical student handbook; confirm current title",
+    "mode": "Historical handbook reference",
+    "topics": [
+      "Temperature",
+      "Heat transfer",
+      "Ideal gases",
+      "First law",
+      "Entropy"
+    ],
+    "reading": [
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/subjects/science"
+      ],
+      [
+        "MIT OpenCourseWare",
+        "https://ocw.mit.edu/"
+      ]
+    ],
+    "note": "Choose a study topic. Topic sequence is independently authored, not the official handout.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "id": "handbook-phy-phy-205",
+    "code": "PHY 205",
+    "title": "Vibrations and Waves",
+    "department": "Pure and Applied Physics",
+    "level": 200,
+    "semester": "First semester",
+    "source": "https://studylib.net/doc/9028652/click-to-view",
+    "sourceLabel": "LAUTECH Applied Physics historical student handbook; confirm current title",
+    "mode": "Historical handbook reference",
+    "topics": [
+      "Simple harmonic motion",
+      "Damping",
+      "Resonance",
+      "Wave speed",
+      "Interference"
+    ],
+    "reading": [
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/subjects/science"
+      ],
+      [
+        "MIT OpenCourseWare",
+        "https://ocw.mit.edu/"
+      ]
+    ],
+    "note": "Choose a study topic. Topic sequence is independently authored, not the official handout.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "id": "handbook-phy-phy-207",
+    "code": "PHY 207",
+    "title": "Experimental Physics IIA",
+    "department": "Pure and Applied Physics",
+    "level": 200,
+    "semester": "First semester",
+    "source": "https://studylib.net/doc/9028652/click-to-view",
+    "sourceLabel": "LAUTECH Applied Physics historical student handbook; confirm current title",
+    "mode": "Historical handbook reference",
+    "topics": [
+      "Measurement",
+      "Uncertainty",
+      "Graphical analysis",
+      "Experimental planning",
+      "Reporting"
+    ],
+    "reading": [
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/subjects/science"
+      ],
+      [
+        "MIT OpenCourseWare",
+        "https://ocw.mit.edu/"
+      ]
+    ],
+    "note": "Choose a study topic. Topic sequence is independently authored, not the official handout.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "id": "handbook-phy-phy-202",
+    "code": "PHY 202",
+    "title": "Fundamental Mechanics",
+    "department": "Pure and Applied Physics",
+    "level": 200,
+    "semester": "Second semester",
+    "source": "https://studylib.net/doc/9028652/click-to-view",
+    "sourceLabel": "LAUTECH Applied Physics historical student handbook; confirm current title",
+    "mode": "Historical handbook reference",
+    "topics": [
+      "Angular momentum",
+      "Central forces",
+      "Rigid bodies",
+      "Oscillation",
+      "Conservation laws"
+    ],
+    "reading": [
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/subjects/science"
+      ],
+      [
+        "MIT OpenCourseWare",
+        "https://ocw.mit.edu/"
+      ]
+    ],
+    "note": "Choose a study topic. Topic sequence is independently authored, not the official handout.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "id": "handbook-phy-phy-204",
+    "code": "PHY 204",
+    "title": "Electrical Circuits and Basic Electronics",
+    "department": "Pure and Applied Physics",
+    "level": 200,
+    "semester": "Second semester",
+    "source": "https://studylib.net/doc/9028652/click-to-view",
+    "sourceLabel": "LAUTECH Applied Physics historical student handbook; confirm current title",
+    "mode": "Historical handbook reference",
+    "topics": [
+      "Ohm's law",
+      "Kirchhoff's laws",
+      "Capacitance",
+      "Diodes",
+      "Transistors"
+    ],
+    "reading": [
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/subjects/science"
+      ],
+      [
+        "MIT OpenCourseWare",
+        "https://ocw.mit.edu/"
+      ]
+    ],
+    "note": "Choose a study topic. Topic sequence is independently authored, not the official handout.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "id": "handbook-phy-phy-208",
+    "code": "PHY 208",
+    "title": "Experimental Physics IIB",
+    "department": "Pure and Applied Physics",
+    "level": 200,
+    "semester": "Second semester",
+    "source": "https://studylib.net/doc/9028652/click-to-view",
+    "sourceLabel": "LAUTECH Applied Physics historical student handbook; confirm current title",
+    "mode": "Historical handbook reference",
+    "topics": [
+      "Circuit measurement",
+      "Data analysis",
+      "Graphing",
+      "Uncertainty",
+      "Reports"
+    ],
+    "reading": [
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/subjects/science"
+      ],
+      [
+        "MIT OpenCourseWare",
+        "https://ocw.mit.edu/"
+      ]
+    ],
+    "note": "Choose a study topic. Topic sequence is independently authored, not the official handout.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "id": "handbook-phy-phy-301",
+    "code": "PHY 301",
+    "title": "Analytical Mechanics I",
+    "department": "Pure and Applied Physics",
+    "level": 300,
+    "semester": "First semester",
+    "source": "https://studylib.net/doc/9028652/click-to-view",
+    "sourceLabel": "LAUTECH Applied Physics historical student handbook; confirm current title",
+    "mode": "Historical handbook reference",
+    "topics": [
+      "Generalised coordinates",
+      "Constraints",
+      "Lagrangian mechanics",
+      "Conservation",
+      "Small oscillations"
+    ],
+    "reading": [
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/subjects/science"
+      ],
+      [
+        "MIT OpenCourseWare",
+        "https://ocw.mit.edu/"
+      ]
+    ],
+    "note": "Choose a study topic. Topic sequence is independently authored, not the official handout.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "id": "handbook-phy-phy-303",
+    "code": "PHY 303",
+    "title": "Electromagnetic Fields",
+    "department": "Pure and Applied Physics",
+    "level": 300,
+    "semester": "First semester",
+    "source": "https://studylib.net/doc/9028652/click-to-view",
+    "sourceLabel": "LAUTECH Applied Physics historical student handbook; confirm current title",
+    "mode": "Historical handbook reference",
+    "topics": [
+      "Electric fields",
+      "Gauss's law",
+      "Magnetic fields",
+      "Induction",
+      "Maxwell's equations"
+    ],
+    "reading": [
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/subjects/science"
+      ],
+      [
+        "MIT OpenCourseWare",
+        "https://ocw.mit.edu/"
+      ]
+    ],
+    "note": "Choose a study topic. Topic sequence is independently authored, not the official handout.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "id": "handbook-phy-phy-305",
+    "code": "PHY 305",
+    "title": "Quantum Physics",
+    "department": "Pure and Applied Physics",
+    "level": 300,
+    "semester": "First semester",
+    "source": "https://studylib.net/doc/9028652/click-to-view",
+    "sourceLabel": "LAUTECH Applied Physics historical student handbook; confirm current title",
+    "mode": "Historical handbook reference",
+    "topics": [
+      "Wave-particle duality",
+      "Wave functions",
+      "Probability",
+      "Schrödinger equation",
+      "Quantisation"
+    ],
+    "reading": [
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/subjects/science"
+      ],
+      [
+        "MIT OpenCourseWare",
+        "https://ocw.mit.edu/"
+      ]
+    ],
+    "note": "Choose a study topic. Topic sequence is independently authored, not the official handout.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "id": "handbook-phy-phy-307",
+    "code": "PHY 307",
+    "title": "Experimental Physics IIIA",
+    "department": "Pure and Applied Physics",
+    "level": 300,
+    "semester": "First semester",
+    "source": "https://studylib.net/doc/9028652/click-to-view",
+    "sourceLabel": "LAUTECH Applied Physics historical student handbook; confirm current title",
+    "mode": "Historical handbook reference",
+    "topics": [
+      "Experimental planning",
+      "Instrumentation",
+      "Calibration",
+      "Uncertainty",
+      "Reports"
+    ],
+    "reading": [
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/subjects/science"
+      ],
+      [
+        "MIT OpenCourseWare",
+        "https://ocw.mit.edu/"
+      ]
+    ],
+    "note": "Choose a study topic. Topic sequence is independently authored, not the official handout.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "id": "handbook-phy-phy-309",
+    "code": "PHY 309",
+    "title": "Energy and Environment",
+    "department": "Pure and Applied Physics",
+    "level": 300,
+    "semester": "First semester",
+    "source": "https://studylib.net/doc/9028652/click-to-view",
+    "sourceLabel": "LAUTECH Applied Physics historical student handbook; confirm current title",
+    "mode": "Historical handbook reference",
+    "topics": [
+      "Energy resources",
+      "Conversion efficiency",
+      "Energy balance",
+      "Environmental impacts",
+      "Conservation"
+    ],
+    "reading": [
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/subjects/science"
+      ],
+      [
+        "MIT OpenCourseWare",
+        "https://ocw.mit.edu/"
+      ]
+    ],
+    "note": "Choose a study topic. Topic sequence is independently authored, not the official handout.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "id": "handbook-phy-phy-311",
+    "code": "PHY 311",
+    "title": "Optics",
+    "department": "Pure and Applied Physics",
+    "level": 300,
+    "semester": "First semester",
+    "source": "https://studylib.net/doc/9028652/click-to-view",
+    "sourceLabel": "LAUTECH Applied Physics historical student handbook; confirm current title",
+    "mode": "Historical handbook reference",
+    "topics": [
+      "Reflection",
+      "Refraction",
+      "Lenses",
+      "Interference",
+      "Diffraction"
+    ],
+    "reading": [
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/subjects/science"
+      ],
+      [
+        "MIT OpenCourseWare",
+        "https://ocw.mit.edu/"
+      ]
+    ],
+    "note": "Choose a study topic. Topic sequence is independently authored, not the official handout.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "id": "handbook-phy-phy-302",
+    "code": "PHY 302",
+    "title": "Analytical Mechanics II",
+    "department": "Pure and Applied Physics",
+    "level": 300,
+    "semester": "Second semester",
+    "source": "https://studylib.net/doc/9028652/click-to-view",
+    "sourceLabel": "LAUTECH Applied Physics historical student handbook; confirm current title",
+    "mode": "Historical handbook reference",
+    "topics": [
+      "Hamiltonian mechanics",
+      "Phase space",
+      "Canonical equations",
+      "Rigid bodies",
+      "Coupled oscillators"
+    ],
+    "reading": [
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/subjects/science"
+      ],
+      [
+        "MIT OpenCourseWare",
+        "https://ocw.mit.edu/"
+      ]
+    ],
+    "note": "Choose a study topic. Topic sequence is independently authored, not the official handout.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "id": "handbook-phy-phy-304",
+    "code": "PHY 304",
+    "title": "Electromagnetic Waves",
+    "department": "Pure and Applied Physics",
+    "level": 300,
+    "semester": "Second semester",
+    "source": "https://studylib.net/doc/9028652/click-to-view",
+    "sourceLabel": "LAUTECH Applied Physics historical student handbook; confirm current title",
+    "mode": "Historical handbook reference",
+    "topics": [
+      "Wave equation",
+      "Plane waves",
+      "Polarisation",
+      "Boundary conditions",
+      "Energy transport"
+    ],
+    "reading": [
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/subjects/science"
+      ],
+      [
+        "MIT OpenCourseWare",
+        "https://ocw.mit.edu/"
+      ]
+    ],
+    "note": "Choose a study topic. Topic sequence is independently authored, not the official handout.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "id": "handbook-phy-phy-306",
+    "code": "PHY 306",
+    "title": "Statistical and Thermal Physics",
+    "department": "Pure and Applied Physics",
+    "level": 300,
+    "semester": "Second semester",
+    "source": "https://studylib.net/doc/9028652/click-to-view",
+    "sourceLabel": "LAUTECH Applied Physics historical student handbook; confirm current title",
+    "mode": "Historical handbook reference",
+    "topics": [
+      "Microstates",
+      "Probability",
+      "Thermal equilibrium",
+      "Entropy",
+      "Statistical distributions"
+    ],
+    "reading": [
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/subjects/science"
+      ],
+      [
+        "MIT OpenCourseWare",
+        "https://ocw.mit.edu/"
+      ]
+    ],
+    "note": "Choose a study topic. Topic sequence is independently authored, not the official handout.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "id": "handbook-phy-phy-308",
+    "code": "PHY 308",
+    "title": "Experimental Physics IIIB",
+    "department": "Pure and Applied Physics",
+    "level": 300,
+    "semester": "Second semester",
+    "source": "https://studylib.net/doc/9028652/click-to-view",
+    "sourceLabel": "LAUTECH Applied Physics historical student handbook; confirm current title",
+    "mode": "Historical handbook reference",
+    "topics": [
+      "Laboratory measurement",
+      "Calibration",
+      "Data fitting",
+      "Error propagation",
+      "Reports"
+    ],
+    "reading": [
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/subjects/science"
+      ],
+      [
+        "MIT OpenCourseWare",
+        "https://ocw.mit.edu/"
+      ]
+    ],
+    "note": "Choose a study topic. Topic sequence is independently authored, not the official handout.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "id": "handbook-phy-phy-312",
+    "code": "PHY 312",
+    "title": "Solid State Physics",
+    "department": "Pure and Applied Physics",
+    "level": 300,
+    "semester": "Second semester",
+    "source": "https://studylib.net/doc/9028652/click-to-view",
+    "sourceLabel": "LAUTECH Applied Physics historical student handbook; confirm current title",
+    "mode": "Historical handbook reference",
+    "topics": [
+      "Crystal structure",
+      "Reciprocal lattice",
+      "Lattice vibrations",
+      "Band structure",
+      "Semiconductors"
+    ],
+    "reading": [
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/subjects/science"
+      ],
+      [
+        "MIT OpenCourseWare",
+        "https://ocw.mit.edu/"
+      ]
+    ],
+    "note": "Choose a study topic. Topic sequence is independently authored, not the official handout.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "id": "handbook-phy-phy-314",
+    "code": "PHY 314",
+    "title": "Linear Electronics",
+    "department": "Pure and Applied Physics",
+    "level": 300,
+    "semester": "Second semester",
+    "source": "https://studylib.net/doc/9028652/click-to-view",
+    "sourceLabel": "LAUTECH Applied Physics historical student handbook; confirm current title",
+    "mode": "Historical handbook reference",
+    "topics": [
+      "Diode circuits",
+      "Transistor amplifiers",
+      "Operational amplifiers",
+      "Feedback",
+      "Filters"
+    ],
+    "reading": [
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/subjects/science"
+      ],
+      [
+        "MIT OpenCourseWare",
+        "https://ocw.mit.edu/"
+      ]
+    ],
+    "note": "Choose a study topic. Topic sequence is independently authored, not the official handout.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "id": "handbook-phy-phy-401",
+    "code": "PHY 401",
+    "title": "Quantum Mechanics",
+    "department": "Pure and Applied Physics",
+    "level": 400,
+    "semester": "First semester",
+    "source": "https://studylib.net/doc/9028652/click-to-view",
+    "sourceLabel": "LAUTECH Applied Physics historical student handbook; confirm current title",
+    "mode": "Historical handbook reference",
+    "topics": [
+      "Operators",
+      "Observables",
+      "Eigenstates",
+      "Angular momentum",
+      "Approximation methods"
+    ],
+    "reading": [
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/subjects/science"
+      ],
+      [
+        "MIT OpenCourseWare",
+        "https://ocw.mit.edu/"
+      ]
+    ],
+    "note": "Choose a study topic. Topic sequence is independently authored, not the official handout.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "id": "handbook-phy-phy-403",
+    "code": "PHY 403",
+    "title": "Mathematical Methods in Physics",
+    "department": "Pure and Applied Physics",
+    "level": 400,
+    "semester": "First semester",
+    "source": "https://studylib.net/doc/9028652/click-to-view",
+    "sourceLabel": "LAUTECH Applied Physics historical student handbook; confirm current title",
+    "mode": "Historical handbook reference",
+    "topics": [
+      "Vector calculus",
+      "Fourier series",
+      "Differential equations",
+      "Special functions",
+      "Boundary problems"
+    ],
+    "reading": [
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/subjects/science"
+      ],
+      [
+        "MIT OpenCourseWare",
+        "https://ocw.mit.edu/"
+      ]
+    ],
+    "note": "Choose a study topic. Topic sequence is independently authored, not the official handout.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "id": "handbook-phy-phy-405",
+    "code": "PHY 405",
+    "title": "Digital Electronics",
+    "department": "Pure and Applied Physics",
+    "level": 400,
+    "semester": "First semester",
+    "source": "https://studylib.net/doc/9028652/click-to-view",
+    "sourceLabel": "LAUTECH Applied Physics historical student handbook; confirm current title",
+    "mode": "Historical handbook reference",
+    "topics": [
+      "Boolean logic",
+      "Logic gates",
+      "Combinational circuits",
+      "Sequential circuits",
+      "Counters"
+    ],
+    "reading": [
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/subjects/science"
+      ],
+      [
+        "MIT OpenCourseWare",
+        "https://ocw.mit.edu/"
+      ]
+    ],
+    "note": "Choose a study topic. Topic sequence is independently authored, not the official handout.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "id": "handbook-phy-phy-407",
+    "code": "PHY 407",
+    "title": "Computational Physics",
+    "department": "Pure and Applied Physics",
+    "level": 400,
+    "semester": "First semester",
+    "source": "https://studylib.net/doc/9028652/click-to-view",
+    "sourceLabel": "LAUTECH Applied Physics historical student handbook; confirm current title",
+    "mode": "Historical handbook reference",
+    "topics": [
+      "Numerical errors",
+      "Root finding",
+      "Integration",
+      "Differential equations",
+      "Simulation"
+    ],
+    "reading": [
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/subjects/science"
+      ],
+      [
+        "MIT OpenCourseWare",
+        "https://ocw.mit.edu/"
+      ]
+    ],
+    "note": "Choose a study topic. Topic sequence is independently authored, not the official handout.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "id": "handbook-phy-phy-409",
+    "code": "PHY 409",
+    "title": "Material Physics",
+    "department": "Pure and Applied Physics",
+    "level": 400,
+    "semester": "First semester",
+    "source": "https://studylib.net/doc/9028652/click-to-view",
+    "sourceLabel": "LAUTECH Applied Physics historical student handbook; confirm current title",
+    "mode": "Historical handbook reference",
+    "topics": [
+      "Crystal defects",
+      "Mechanical properties",
+      "Electrical properties",
+      "Magnetic properties",
+      "Materials testing"
+    ],
+    "reading": [
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/subjects/science"
+      ],
+      [
+        "MIT OpenCourseWare",
+        "https://ocw.mit.edu/"
+      ]
+    ],
+    "note": "Choose a study topic. Topic sequence is independently authored, not the official handout.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "id": "handbook-phy-phy-411",
+    "code": "PHY 411",
+    "title": "Research Methods",
+    "department": "Pure and Applied Physics",
+    "level": 400,
+    "semester": "First semester",
+    "source": "https://studylib.net/doc/9028652/click-to-view",
+    "sourceLabel": "LAUTECH Applied Physics historical student handbook; confirm current title",
+    "mode": "Historical handbook reference",
+    "topics": [
+      "Research question",
+      "Literature review",
+      "Experimental design",
+      "Analysis",
+      "Scientific writing"
+    ],
+    "reading": [
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/subjects/science"
+      ],
+      [
+        "MIT OpenCourseWare",
+        "https://ocw.mit.edu/"
+      ]
+    ],
+    "note": "Choose a study topic. Topic sequence is independently authored, not the official handout.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "id": "handbook-phy-phy-497",
+    "code": "PHY 497",
+    "title": "Student Industrial Work Experience",
+    "department": "Pure and Applied Physics",
+    "level": 400,
+    "semester": "Second semester",
+    "source": "https://studylib.net/doc/9028652/click-to-view",
+    "sourceLabel": "LAUTECH Applied Physics historical student handbook; confirm current title",
+    "mode": "Historical handbook reference",
+    "topics": [
+      "Workplace orientation",
+      "Safety",
+      "Measurement practice",
+      "Logbook",
+      "Technical report"
+    ],
+    "reading": [
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/subjects/science"
+      ],
+      [
+        "MIT OpenCourseWare",
+        "https://ocw.mit.edu/"
+      ]
+    ],
+    "note": "Choose a study topic. Topic sequence is independently authored, not the official handout.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "id": "handbook-phy-phy-501",
+    "code": "PHY 501",
+    "title": "Electronic Instrumentation",
+    "department": "Pure and Applied Physics",
+    "level": 500,
+    "semester": "First semester",
+    "source": "https://studylib.net/doc/9028652/click-to-view",
+    "sourceLabel": "LAUTECH Applied Physics historical student handbook; confirm current title",
+    "mode": "Historical handbook reference",
+    "topics": [
+      "Sensors",
+      "Signal conditioning",
+      "Calibration",
+      "Data acquisition",
+      "Measurement uncertainty"
+    ],
+    "reading": [
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/subjects/science"
+      ],
+      [
+        "MIT OpenCourseWare",
+        "https://ocw.mit.edu/"
+      ]
+    ],
+    "note": "Choose a study topic. Topic sequence is independently authored, not the official handout.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "id": "handbook-phy-phy-503",
+    "code": "PHY 503",
+    "title": "Laser Physics and its Applications",
+    "department": "Pure and Applied Physics",
+    "level": 500,
+    "semester": "First semester",
+    "source": "https://studylib.net/doc/9028652/click-to-view",
+    "sourceLabel": "LAUTECH Applied Physics historical student handbook; confirm current title",
+    "mode": "Historical handbook reference",
+    "topics": [
+      "Stimulated emission",
+      "Population inversion",
+      "Optical cavities",
+      "Laser characteristics",
+      "Laser safety"
+    ],
+    "reading": [
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/subjects/science"
+      ],
+      [
+        "MIT OpenCourseWare",
+        "https://ocw.mit.edu/"
+      ]
+    ],
+    "note": "Choose a study topic. Topic sequence is independently authored, not the official handout.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "id": "handbook-phy-phy-509",
+    "code": "PHY 509",
+    "title": "Supervised Independent Project",
+    "department": "Pure and Applied Physics",
+    "level": 500,
+    "semester": "First semester",
+    "source": "https://studylib.net/doc/9028652/click-to-view",
+    "sourceLabel": "LAUTECH Applied Physics historical student handbook; confirm current title",
+    "mode": "Historical handbook reference",
+    "topics": [
+      "Proposal",
+      "Literature review",
+      "Methods",
+      "Data collection",
+      "Research ethics"
+    ],
+    "reading": [
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/subjects/science"
+      ],
+      [
+        "MIT OpenCourseWare",
+        "https://ocw.mit.edu/"
+      ]
+    ],
+    "note": "Choose a study topic. Topic sequence is independently authored, not the official handout.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "id": "handbook-phy-phy-502",
+    "code": "PHY 502",
+    "title": "Nuclear Analytical Techniques",
+    "department": "Pure and Applied Physics",
+    "level": 500,
+    "semester": "Second semester",
+    "source": "https://studylib.net/doc/9028652/click-to-view",
+    "sourceLabel": "LAUTECH Applied Physics historical student handbook; confirm current title",
+    "mode": "Historical handbook reference",
+    "topics": [
+      "Radioactivity concepts",
+      "Radiation detection",
+      "Spectroscopy principles",
+      "Data interpretation",
+      "Radiation safety"
+    ],
+    "reading": [
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/subjects/science"
+      ],
+      [
+        "MIT OpenCourseWare",
+        "https://ocw.mit.edu/"
+      ]
+    ],
+    "note": "Choose a study topic. Topic sequence is independently authored, not the official handout.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "id": "handbook-phy-phy-504",
+    "code": "PHY 504",
+    "title": "Electronic Communications",
+    "department": "Pure and Applied Physics",
+    "level": 500,
+    "semester": "Second semester",
+    "source": "https://studylib.net/doc/9028652/click-to-view",
+    "sourceLabel": "LAUTECH Applied Physics historical student handbook; confirm current title",
+    "mode": "Historical handbook reference",
+    "topics": [
+      "Signals",
+      "Modulation",
+      "Bandwidth",
+      "Noise",
+      "Communication channels"
+    ],
+    "reading": [
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/subjects/science"
+      ],
+      [
+        "MIT OpenCourseWare",
+        "https://ocw.mit.edu/"
+      ]
+    ],
+    "note": "Choose a study topic. Topic sequence is independently authored, not the official handout.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "id": "handbook-phy-phy-510",
+    "code": "PHY 510",
+    "title": "Supervised Independent Project",
+    "department": "Pure and Applied Physics",
+    "level": 500,
+    "semester": "Second semester",
+    "source": "https://studylib.net/doc/9028652/click-to-view",
+    "sourceLabel": "LAUTECH Applied Physics historical student handbook; confirm current title",
+    "mode": "Historical handbook reference",
+    "topics": [
+      "Data analysis",
+      "Results",
+      "Discussion",
+      "Documentation",
+      "Defence"
+    ],
+    "reading": [
+      [
+        "OpenStax University Physics",
+        "https://openstax.org/subjects/science"
+      ],
+      [
+        "MIT OpenCourseWare",
+        "https://ocw.mit.edu/"
+      ]
+    ],
+    "note": "Choose a study topic. Topic sequence is independently authored, not the official handout.",
+    "questions": [],
+    "lessons": []
+  }
+]);
