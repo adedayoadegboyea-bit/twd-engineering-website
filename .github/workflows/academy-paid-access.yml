@@ -1,0 +1,59 @@
+name: Academy paid access verification
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/academy-paid-guides.sql'
+      - 'supabase/academy-paid-access-test.sql'
+      - '.github/workflows/academy-paid-access.yml'
+      - 'tests/academy-paid-access.test.mjs'
+permissions:
+  contents: read
+concurrency:
+  group: academy-paid-access
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/academy-paid-access.test.mjs
+      - name: Install protected guides and test production payment entitlement
+        run: |
+          test -n "$SUPABASE_ACCESS_TOKEN"
+          python3 - <<'PY'
+          import os,json,subprocess,urllib.request,urllib.error
+          old=subprocess.check_output(['git','cat-file','blob','e363388ddc340bc16d16c7bf59ea2b4c07266546'],text=True)
+          tracks=json.loads(old[old.index('['):old.rindex(']')+1])
+          assert len(tracks)==51 and len({t['id'] for t in tracks})==51
+          statements=[]
+          for t in tracks:
+              guide=json.dumps({'steps':t['steps'],'checklist':t['checklist']},ensure_ascii=True).replace("'","''")
+              track=t['id'].replace("'","''")
+              statements.append("update public.twd_academy_content set guide='"+guide+"'::jsonb where track='"+track+"';")
+          template=open('supabase/academy-paid-guides.sql').read()
+          q=template.replace('-- GUIDE_DATA_INSERTION_POINT','\n'.join(statements))
+          url='https://api.supabase.com/v1/projects/dawrvqdrnunigmzehhim/database/query'
+          def sql(query):
+              req=urllib.request.Request(url,data=json.dumps({'query':query}).encode(),headers={'Authorization':'Bearer '+os.environ['SUPABASE_ACCESS_TOKEN'],'Content-Type':'application/json'},method='POST')
+              try:
+                  with urllib.request.urlopen(req,timeout=90) as r:return json.load(r)
+              except urllib.error.HTTPError as e:
+                  # Print only error status and bounded database message, never credentials.
+                  try: msg=json.loads(e.read()).get('message','')
+                  except Exception: msg=''
+                  raise SystemExit('Database check failed HTTP '+str(e.code)+': '+str(msg)[:350])
+          sql(q)
+          print('PASS installed protected registration guides for 51 tracks')
+          sql(open('supabase/academy-paid-access-test.sql').read())
+          print('PASS unpaid and pending access denied; approved payment unlocks all 51 tracks; other accounts remain locked; confirmation emails queued; all synthetic records rolled back')
+          PY
