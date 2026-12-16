@@ -583,93 +583,219 @@ export const schoolCourses=[
   {
     "id": "lau-mth101",
     "code": "MTH 101",
-    "title": "Elementary Mathematics I",
+    "title": "Elementary Mathematics I (Algebra and Trigonometry)",
     "department": "Electrical/Electronic Engineering",
     "level": 100,
     "semester": "First semester",
     "lessons": [
       {
-        "title": "Functions and domains",
-        "explain": "A function assigns exactly one output to each input in its domain. The domain excludes values making the expression undefined. For rational expressions, denominators cannot equal zero.",
-        "example": "f(x)=1/(x−2): domain all real x except 2. f(4)=1/2.",
+        "title": "Sets and Venn diagrams",
+        "explain": "A set is a collection of distinct objects. The union A ∪ B includes everything in either set; the intersection A ∩ B includes only shared items. Count the overlap once.",
+        "example": "In a class, 24 students take mathematics, 18 take physics, and 10 take both. Number taking either = 24 + 18 − 10 = 32.",
         "question": {
-          "q": "What is excluded from the domain of 1/(x+3)?",
-          "c": "−3",
+          "q": "A class has 20 students studying A, 15 studying B and 5 studying both. How many study at least one?",
+          "c": "30",
           "w": [
-            "3",
-            "0",
-            "1"
+            "35",
+            "40",
+            "10"
           ],
-          "explanation": "Denominator becomes zero at x=−3."
+          "explanation": "Use inclusion–exclusion: 20 + 15 − 5 = 30."
         }
       },
       {
-        "title": "Limits and derivatives",
-        "explain": "A limit describes the behaviour near a point. Differentiation gives the limit of the difference quotient, or instantaneous slope. Continuity alone does not imply differentiability.",
-        "example": "For f(x)=x², [f(x+h)−f(x)]/h=2x+h; as h→0, derivative=2x.",
+        "title": "Number systems and inequalities",
+        "explain": "Natural numbers count objects; integers include negatives and zero; rational numbers can be written as a fraction of integers. Irrational numbers cannot. Multiplying an inequality by a negative number reverses its sign.",
+        "example": "Solve −2x < 8. Divide by −2 and reverse the inequality: x > −4.",
         "question": {
-          "q": "Derivative of 7x²−4x?",
-          "c": "14x−4",
+          "q": "Solve −3x ≥ 12.",
+          "c": "x ≤ −4",
           "w": [
-            "7x−4",
-            "14x",
-            "14x²−4"
+            "x ≥ −4",
+            "x ≤ 4",
+            "x ≥ 4"
           ],
-          "explanation": "Apply the power rule to each term."
+          "explanation": "Division by a negative reverses ≥ to ≤."
         }
       },
       {
-        "title": "Integration",
-        "explain": "An antiderivative reverses differentiation. An indefinite integral includes a constant; definite integrals evaluate net accumulation over bounds.",
-        "example": "∫2x dx=x²+C; ∫₀² 2x dx=4.",
+        "title": "Sequences, series and induction",
+        "explain": "An arithmetic sequence adds a fixed difference d; its nth term is a + (n−1)d. A geometric sequence multiplies by a fixed ratio r. Mathematical induction proves a statement by proving its first case and then showing that case k implies case k+1.",
+        "example": "For the sequence 3, 7, 11, …, d=4, so term 10 = 3 + 9×4 = 39.",
         "question": {
-          "q": "∫3x² dx=?",
-          "c": "x³+C",
+          "q": "Find the 8th term of 2, 5, 8, …",
+          "c": "23",
           "w": [
-            "6x+C",
-            "3x³+C",
-            "x²+C"
+            "24",
+            "26",
+            "21"
           ],
-          "explanation": "Differentiate x³ to check."
+          "explanation": "a₈=2+7×3=23."
+        }
+      },
+      {
+        "title": "Quadratic equations",
+        "explain": "A quadratic equation has the form ax²+bx+c=0 with a≠0. Use factorisation, completing the square or the formula x=(−b ± √(b²−4ac))/(2a). The discriminant determines the nature of the roots.",
+        "example": "Solve x²−5x+6=0. Find two numbers with product 6 and sum −5: −2, −3. Thus (x−2)(x−3)=0 and x=2 or 3.",
+        "question": {
+          "q": "Solve x²−9=0.",
+          "c": "x=−3 or 3",
+          "w": [
+            "x=3 only",
+            "x=9",
+            "x=±9"
+          ],
+          "explanation": "x²=9 has two real solutions."
+        }
+      },
+      {
+        "title": "Binomial theorem",
+        "explain": "For a positive integer n, (a+b)ⁿ is expanded using coefficients C(n,k). For n=3 the coefficients are 1,3,3,1. Each term has total degree n.",
+        "example": "(x+2)³=x³+6x²+12x+8.",
+        "question": {
+          "q": "What is the coefficient of x² in (x+1)³?",
+          "c": "3",
+          "w": [
+            "1",
+            "2",
+            "6"
+          ],
+          "explanation": "The coefficient is C(3,1)=3."
+        }
+      },
+      {
+        "title": "Complex numbers and Argand diagrams",
+        "explain": "A complex number z=a+bi uses i²=−1. Its horizontal coordinate is a and its vertical coordinate is b. Its modulus is √(a²+b²). To multiply, expand brackets and replace i² with −1.",
+        "example": "(2+3i)(1−i)=2−2i+3i−3i²=5+i. The modulus of 3+4i is 5.",
+        "question": {
+          "q": "Find |5+12i|.",
+          "c": "13",
+          "w": [
+            "17",
+            "7",
+            "169"
+          ],
+          "explanation": "√(25+144)=13."
+        }
+      },
+      {
+        "title": "De Moivre’s theorem",
+        "explain": "Write a nonzero complex number as r(cos θ+i sin θ). For integer n, raise the magnitude to n and multiply the argument by n: zⁿ=rⁿ(cos nθ+i sin nθ). Roots have equally spaced arguments.",
+        "example": "For z=2(cos 30°+i sin 30°), z²=4(cos 60°+i sin 60°)=2+2√3 i.",
+        "question": {
+          "q": "What is the modulus of z³ when |z|=2?",
+          "c": "8",
+          "w": [
+            "6",
+            "4",
+            "2"
+          ],
+          "explanation": "|z³|=|z|³=8."
+        }
+      },
+      {
+        "title": "Trigonometry and circular measure",
+        "explain": "An angle of π radians equals 180°. Sine and cosine describe coordinates on a unit circle. The identity sin²θ+cos²θ=1 follows from Pythagoras. Use addition identities to evaluate compound angles.",
+        "example": "Convert 150° to radians: 150×π/180=5π/6. sin 150°=1/2.",
+        "question": {
+          "q": "Convert 90° to radians.",
+          "c": "π/2",
+          "w": [
+            "π",
+            "2π",
+            "π/4"
+          ],
+          "explanation": "90×π/180=π/2."
         }
       }
     ],
-    "source": "https://studylib.net/doc/27460476/dokumen.tips-handbook-inner-11-lautech",
-    "sourceLabel": "Historical LAUTECH engineering handbook (2014/2015); confirm current course registration",
+    "source": "https://studylib.net/doc/27828890/faculty-handbook-for-cyber-security-",
+    "sourceLabel": "LAUTECH cyber security handbook copy (session unverified); MTH 101 code confirmed in 2025/2026 final timetable",
     "currentSource": "https://flash.lautech.edu.ng/20252026-harmattan-semester-final-lecture-time-table-100-500-levels",
     "questions": [
       {
-        "q": "What is excluded from the domain of 1/(x+3)?",
-        "c": "−3",
+        "q": "A class has 20 students studying A, 15 studying B and 5 studying both. How many study at least one?",
+        "c": "30",
         "w": [
-          "3",
-          "0",
-          "1"
+          "35",
+          "40",
+          "10"
         ],
-        "explanation": "Denominator becomes zero at x=−3."
+        "explanation": "Use inclusion–exclusion: 20 + 15 − 5 = 30."
       },
       {
-        "q": "Derivative of 7x²−4x?",
-        "c": "14x−4",
+        "q": "Solve −3x ≥ 12.",
+        "c": "x ≤ −4",
         "w": [
-          "7x−4",
-          "14x",
-          "14x²−4"
+          "x ≥ −4",
+          "x ≤ 4",
+          "x ≥ 4"
         ],
-        "explanation": "Apply the power rule to each term."
+        "explanation": "Division by a negative reverses ≥ to ≤."
       },
       {
-        "q": "∫3x² dx=?",
-        "c": "x³+C",
+        "q": "Find the 8th term of 2, 5, 8, …",
+        "c": "23",
         "w": [
-          "6x+C",
-          "3x³+C",
-          "x²+C"
+          "24",
+          "26",
+          "21"
         ],
-        "explanation": "Differentiate x³ to check."
+        "explanation": "a₈=2+7×3=23."
+      },
+      {
+        "q": "Solve x²−9=0.",
+        "c": "x=−3 or 3",
+        "w": [
+          "x=3 only",
+          "x=9",
+          "x=±9"
+        ],
+        "explanation": "x²=9 has two real solutions."
+      },
+      {
+        "q": "What is the coefficient of x² in (x+1)³?",
+        "c": "3",
+        "w": [
+          "1",
+          "2",
+          "6"
+        ],
+        "explanation": "The coefficient is C(3,1)=3."
+      },
+      {
+        "q": "Find |5+12i|.",
+        "c": "13",
+        "w": [
+          "17",
+          "7",
+          "169"
+        ],
+        "explanation": "√(25+144)=13."
+      },
+      {
+        "q": "What is the modulus of z³ when |z|=2?",
+        "c": "8",
+        "w": [
+          "6",
+          "4",
+          "2"
+        ],
+        "explanation": "|z³|=|z|³=8."
+      },
+      {
+        "q": "Convert 90° to radians.",
+        "c": "π/2",
+        "w": [
+          "π",
+          "2π",
+          "π/4"
+        ],
+        "explanation": "90×π/180=π/2."
       }
     ],
-    "note": "A function assigns exactly one output to each input in its domain. The domain excludes values making the expression undefined. For rational expressions, denominators cannot equal zero.\n\nA limit describes the behaviour near a point. Differentiation gives the limit of the difference quotient, or instantaneous slope. Continuity alone does not imply differentiability.\n\nAn antiderivative reverses differentiation. An indefinite integral includes a constant; definite integrals evaluate net accumulation over bounds."
+    "note": "A set is a collection of distinct objects. The union A ∪ B includes everything in either set; the intersection A ∩ B includes only shared items. Count the overlap once.\n\nNatural numbers count objects; integers include negatives and zero; rational numbers can be written as a fraction of integers. Irrational numbers cannot. Multiplying an inequality by a negative number reverses its sign.\n\nAn arithmetic sequence adds a fixed difference d; its nth term is a + (n−1)d. A geometric sequence multiplies by a fixed ratio r. Mathematical induction proves a statement by proving its first case and then showing that case k implies case k+1.\n\nA quadratic equation has the form ax²+bx+c=0 with a≠0. Use factorisation, completing the square or the formula x=(−b ± √(b²−4ac))/(2a). The discriminant determines the nature of the roots.\n\nFor a positive integer n, (a+b)ⁿ is expanded using coefficients C(n,k). For n=3 the coefficients are 1,3,3,1. Each term has total degree n.\n\nA complex number z=a+bi uses i²=−1. Its horizontal coordinate is a and its vertical coordinate is b. Its modulus is √(a²+b²). To multiply, expand brackets and replace i² with −1.\n\nWrite a nonzero complex number as r(cos θ+i sin θ). For integer n, raise the magnitude to n and multiply the argument by n: zⁿ=rⁿ(cos nθ+i sin nθ). Roots have equally spaced arguments.\n\nAn angle of π radians equals 180°. Sine and cosine describe coordinates on a unit circle. The identity sin²θ+cos²θ=1 follows from Pythagoras. Use addition identities to evaluate compound angles.",
+    "confirmedCode": true
   },
   {
     "id": "lau-eee201",
