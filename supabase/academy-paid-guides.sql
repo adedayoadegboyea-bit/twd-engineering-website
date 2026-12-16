@@ -18,7 +18,7 @@ and exists(select 1 from auth.users u where u.email_confirmed_at is not null and
 $$;
 revoke all on function public.twd_academy_ready() from public,anon;
 grant execute on function public.twd_academy_ready() to authenticated;
-create or replace function public.twd_academy_guides_ready() returns boolean language sql stable security invoker set search_path='' as $select public.twd_academy_ready()$;
+create or replace function public.twd_academy_guides_ready() returns boolean language sql stable security invoker set search_path='' as 'select public.twd_academy_ready()';
 revoke all on function public.twd_academy_guides_ready() from public,anon;
 grant execute on function public.twd_academy_guides_ready() to authenticated;
 notify pgrst,'reload schema';
