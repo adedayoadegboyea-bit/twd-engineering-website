@@ -8,10 +8,10 @@ const root=process.cwd();
 const server=http.createServer(async(req,res)=>{try{const p=resolve(root,'.'+new URL(req.url,'http://localhost').pathname);if(!p.startsWith(root+'/'))throw Error();res.setHeader('Content-Type',({'.html':'text/html','.js':'application/javascript','.svg':'image/svg+xml','.css':'text/css'})[extname(p)]||'application/octet-stream');res.end(await readFile(p));}catch{res.statusCode=404;res.end('Not found')}});
 const mock=`export function createClient(){
 const get=()=>sessionStorage.getItem('mockState')||'guest', access=()=>get()==='approved', user=()=>get()==='guest'?null:{id:'synthetic-candidate'};
-let callback;window.protectedReads=0;
+let callback;window.protectedReads=0;const payment=()=>({id:'synthetic-payment',status:get()==='approved'?'approved':'pending',amount:3000,bank:'Moniepoint',paid_on:'2026-12-16',reference:'TEST-REFERENCE'});
 window.mockSignOut=()=>{sessionStorage.setItem('mockState','guest');callback?.('SIGNED_OUT',null)};
 const content={guide:{steps:'Protected registration roadmap',checklist:['Protected checklist']},modules:[{title:'Protected lesson',lesson:'PRIVATE LESSON FIXTURE',example:'Example',essay:'Essay',answer:'PRIVATE ANSWER FIXTURE',questions:[{q:'PRIVATE MOCK QUESTION FIXTURE',c:'A',w:['B','C'],explanation:'PRIVATE REVIEW FIXTURE'}]}]};
-return {auth:{getSession:async()=>({data:{session:user()?{user:user()}:null}}),onAuthStateChange:cb=>{callback=cb;return {}},signOut:async()=>window.mockSignOut()},rpc:async(n)=>({data:n==='twd_academy_is_admin'?get()==='admin':n==='twd_academy_paid'?access():n==='twd_academy_guides_ready'?true:n==='twd_academy_payment_v3'?{ready:true}:false}),from(table){if(table==='twd_academy_content')window.protectedReads++;const query={select(){return query},eq(){return query},order(){return query},limit(){return query},maybeSingle:async()=>({data:table==='twd_academy_content'&&access()?content:null}),upsert:async()=>({}),then(ok){return Promise.resolve({data:[]}).then(ok)}};return query}};
+return {auth:{getSession:async()=>({data:{session:user()?{user:user()}:null}}),onAuthStateChange:cb=>{callback=cb;return {}},signOut:async()=>window.mockSignOut()},functions:{invoke:async()=>({data:{ok:true}})},rpc:async(n,args)=>{if(n==='twd_academy_payment_v3'&&args?.p_action==='submit'){if(args.p.track!=='COREN'||!args.p.receipt_base64)throw Error('Missing selected track or receipt');sessionStorage.setItem('mockState','pending');return {data:{id:'synthetic-payment',status:'pending'}};}return {data:n==='twd_academy_is_admin'?get()==='admin':n==='twd_academy_paid'?access():n==='twd_academy_guides_ready'?true:n==='twd_academy_payment_v3'?{ready:true}:false}},from(table){if(table==='twd_academy_content')window.protectedReads++;const query={select(){return query},eq(){return query},order(){return query},limit(){return query},maybeSingle:async()=>({data:table==='twd_academy_content'&&access()?content:table==='twd_academy_payments'&&['pending','approved'].includes(get())?payment():null}),upsert:async()=>({}),then(ok){return Promise.resolve({data:table==='twd_academy_payments'&&['pending','approved'].includes(get())?[payment()]:[]}).then(ok)}};return query}};
 }`;
 await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
 try{browser=await chromium.launch({headless:true});const base='http://127.0.0.1:'+server.address().port;
@@ -60,6 +60,21 @@ try{browser=await chromium.launch({headless:true});const base='http://127.0.0.1:
  await page.locator('#academyPayNow').waitFor();await page.click('#academyPayNow');await page.locator('#transferInstructions').waitFor();await page.locator('#payForm').waitFor();
  assert.equal(await page.locator('#startExam').count(),0);
  console.log('PASS dropdown selection opens ₦3000 checkout without exam');
+ await page.fill('#payer','Synthetic Candidate');
+ await page.fill('#reference','TEST-REFERENCE');
+ await page.fill('#paidOn','2026-12-16');
+ await page.locator('#academyReceipt').setInputFiles({name:'test.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4 SYNTHETIC TEST')});
+ await page.locator('#payForm button[type=submit]').click();
+ await page.getByText('Receipt submitted — waiting for management',{exact:false}).waitFor();
+ assert.equal(await page.locator('#payForm').isVisible(),false);
+ assert.equal(await page.locator('#transferInstructions').isVisible(),false);
+ assert.equal(await page.locator('#exam').isVisible(),false);
+ assert.equal(await page.evaluate(()=>window.protectedReads),0);
+ await page.evaluate(()=>sessionStorage.setItem('mockState','approved'));
+ await page.waitForURL('**/professional-academy.html?track=COREN#COREN',{timeout:12000});
+ await page.locator('#startExam').waitFor();
+ console.log('PASS receipt submission remains locked; simulated management approval automatically opens selected exam');
+
  await page.evaluate(()=>sessionStorage.setItem('mockState','approved'));
  await page.goto(base+'/professional-academy.html?track=COREN#COREN');
  await page.locator('#startExam').waitFor();await page.click('#startExam');
