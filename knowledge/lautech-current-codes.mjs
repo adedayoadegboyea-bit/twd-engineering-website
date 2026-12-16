@@ -83,7 +83,9 @@ export const timetableCodes=[
     "semester": "First semester",
     "session": "2025/2026",
     "source": "https://flash.lautech.edu.ng/20252026-harmattan-semester-final-lecture-time-table-100-500-levels",
-    "status": "final timetable"
+    "status": "final timetable",
+    "title": "Elementary Mathematics I (Algebra and Trigonometry)",
+    "titleSource": "https://studylib.net/doc/27828890/faculty-handbook-for-cyber-security-"
   },
   {
     "code": "ECO 111",
@@ -164,7 +166,9 @@ export const timetableCodes=[
     "semester": "First semester",
     "session": "2025/2026",
     "source": "https://flash.lautech.edu.ng/20252026-harmattan-semester-final-lecture-time-table-100-500-levels",
-    "status": "final timetable"
+    "status": "final timetable",
+    "title": "Communication in English",
+    "titleSource": "https://studylib.net/doc/27828890/faculty-handbook-for-cyber-security-"
   },
   {
     "code": "LIN 101",
@@ -218,7 +222,9 @@ export const timetableCodes=[
     "semester": "First semester",
     "session": "2025/2026",
     "source": "https://flash.lautech.edu.ng/20252026-harmattan-semester-final-lecture-time-table-100-500-levels",
-    "status": "final timetable"
+    "status": "final timetable",
+    "title": "Introduction to Library",
+    "titleSource": "https://studylib.net/doc/27828890/faculty-handbook-for-cyber-security-"
   },
   {
     "code": "PHY 101",
@@ -227,7 +233,9 @@ export const timetableCodes=[
     "semester": "First semester",
     "session": "2025/2026",
     "source": "https://flash.lautech.edu.ng/20252026-harmattan-semester-final-lecture-time-table-100-500-levels",
-    "status": "final timetable"
+    "status": "final timetable",
+    "title": "General Physics I",
+    "titleSource": "https://studylib.net/doc/27828890/faculty-handbook-for-cyber-security-"
   },
   {
     "code": "TPM 113",
@@ -299,7 +307,9 @@ export const timetableCodes=[
     "semester": "First semester",
     "session": "2025/2026",
     "source": "https://flash.lautech.edu.ng/20252026-harmattan-semester-final-lecture-time-table-100-500-levels",
-    "status": "final timetable"
+    "status": "final timetable",
+    "title": "Introduction to Computing Sciences",
+    "titleSource": "https://studylib.net/doc/27828890/faculty-handbook-for-cyber-security-"
   },
   {
     "code": "HTM 101",
@@ -416,7 +426,9 @@ export const timetableCodes=[
     "semester": "First semester",
     "session": "2025/2026",
     "source": "https://flash.lautech.edu.ng/20252026-harmattan-semester-final-lecture-time-table-100-500-levels",
-    "status": "final timetable"
+    "status": "final timetable",
+    "title": "Descriptive Statistics",
+    "titleSource": "https://studylib.net/doc/27828890/faculty-handbook-for-cyber-security-"
   },
   {
     "code": "SOC 109",
@@ -911,7 +923,9 @@ export const timetableCodes=[
     "semester": "First semester",
     "session": "2025/2026",
     "source": "https://flash.lautech.edu.ng/20252026-harmattan-semester-final-lecture-time-table-100-500-levels",
-    "status": "final timetable"
+    "status": "final timetable",
+    "title": "General Physics Practical I",
+    "titleSource": "https://studylib.net/doc/27828890/faculty-handbook-for-cyber-security-"
   },
   {
     "code": "GST 113",
@@ -3494,7 +3508,9 @@ export const timetableCodes=[
     "semester": "First semester",
     "session": "2025/2026",
     "source": "https://flash.lautech.edu.ng/final-20252026-cbt-mid-semester-test-timetable-100-and-200-level-students",
-    "status": "published timetable reference"
+    "status": "published timetable reference",
+    "title": "Computer Programming I",
+    "titleSource": "https://studylib.net/doc/27828890/faculty-handbook-for-cyber-security-"
   },
   {
     "code": "CYB 103",
@@ -3512,7 +3528,9 @@ export const timetableCodes=[
     "semester": "First semester",
     "session": "2025/2026",
     "source": "https://flash.lautech.edu.ng/final-20252026-cbt-mid-semester-test-timetable-100-and-200-level-students",
-    "status": "published timetable reference"
+    "status": "published timetable reference",
+    "title": "Introduction to Cyber Security and Strategy",
+    "titleSource": "https://studylib.net/doc/27828890/faculty-handbook-for-cyber-security-"
   },
   {
     "code": "ARC 101",
@@ -3999,5 +4017,172 @@ export const timetableCodes=[
     "session": "2025/2026",
     "source": "https://flash.lautech.edu.ng/20252026-harmattan-semester-final-lecture-time-table-100-500-levels",
     "status": "published timetable reference"
+  }
+];
+export const handbookRain=[
+  {
+    "code": "GST 112",
+    "title": "Nigerian Peoples and Culture",
+    "level": 100,
+    "department": "Cyber Security",
+    "semester": "Second semester",
+    "source": "https://studylib.net/doc/27828890/faculty-handbook-for-cyber-security-",
+    "status": "handbook copy, session unverified",
+    "session": "unverified",
+    "titleSource": "https://studylib.net/doc/27828890/faculty-handbook-for-cyber-security-"
+  },
+  {
+    "code": "MTH 102",
+    "title": "Elementary Mathematics II",
+    "level": 100,
+    "department": "Cyber Security",
+    "semester": "Second semester",
+    "source": "https://studylib.net/doc/27828890/faculty-handbook-for-cyber-security-",
+    "status": "handbook copy, session unverified",
+    "session": "unverified",
+    "titleSource": "https://studylib.net/doc/27828890/faculty-handbook-for-cyber-security-"
+  },
+  {
+    "code": "COS 102",
+    "title": "Problem Solving",
+    "level": 100,
+    "department": "Cyber Security",
+    "semester": "Second semester",
+    "source": "https://studylib.net/doc/27828890/faculty-handbook-for-cyber-security-",
+    "status": "handbook copy, session unverified",
+    "session": "unverified",
+    "titleSource": "https://studylib.net/doc/27828890/faculty-handbook-for-cyber-security-"
+  },
+  {
+    "code": "PHY 102",
+    "title": "General Physics II",
+    "level": 100,
+    "department": "Cyber Security",
+    "semester": "Second semester",
+    "source": "https://studylib.net/doc/27828890/faculty-handbook-for-cyber-security-",
+    "status": "handbook copy, session unverified",
+    "session": "unverified",
+    "titleSource": "https://studylib.net/doc/27828890/faculty-handbook-for-cyber-security-"
+  },
+  {
+    "code": "PHY 108",
+    "title": "General Physics Practical II",
+    "level": 100,
+    "department": "Cyber Security",
+    "semester": "Second semester",
+    "source": "https://studylib.net/doc/27828890/faculty-handbook-for-cyber-security-",
+    "status": "handbook copy, session unverified",
+    "session": "unverified",
+    "titleSource": "https://studylib.net/doc/27828890/faculty-handbook-for-cyber-security-"
+  },
+  {
+    "code": "LAUTECHCYB 104",
+    "title": "Principles of Web Development II",
+    "level": 100,
+    "department": "Cyber Security",
+    "semester": "Second semester",
+    "source": "https://studylib.net/doc/27828890/faculty-handbook-for-cyber-security-",
+    "status": "handbook copy, session unverified",
+    "session": "unverified",
+    "titleSource": "https://studylib.net/doc/27828890/faculty-handbook-for-cyber-security-"
+  },
+  {
+    "code": "LAUTECHCYB 102",
+    "title": "Cyber Human Factor",
+    "level": 100,
+    "department": "Cyber Security",
+    "semester": "Second semester",
+    "source": "https://studylib.net/doc/27828890/faculty-handbook-for-cyber-security-",
+    "status": "handbook copy, session unverified",
+    "session": "unverified",
+    "titleSource": "https://studylib.net/doc/27828890/faculty-handbook-for-cyber-security-"
+  },
+  {
+    "code": "LAUTECH COS 104",
+    "title": "Introduction to Computing and Informatics",
+    "level": 100,
+    "department": "Cyber Security",
+    "semester": "Second semester",
+    "source": "https://studylib.net/doc/27828890/faculty-handbook-for-cyber-security-",
+    "status": "handbook copy, session unverified",
+    "session": "unverified",
+    "titleSource": "https://studylib.net/doc/27828890/faculty-handbook-for-cyber-security-"
+  },
+  {
+    "code": "GST 212",
+    "title": "Philosophy, Logic and Human Existence",
+    "level": 200,
+    "department": "Cyber Security",
+    "semester": "Second semester",
+    "source": "https://studylib.net/doc/27828890/faculty-handbook-for-cyber-security-",
+    "status": "handbook copy, session unverified",
+    "session": "unverified",
+    "titleSource": "https://studylib.net/doc/27828890/faculty-handbook-for-cyber-security-"
+  },
+  {
+    "code": "INS 204",
+    "title": "Systems Analysis and Design",
+    "level": 200,
+    "department": "Cyber Security",
+    "semester": "Second semester",
+    "source": "https://studylib.net/doc/27828890/faculty-handbook-for-cyber-security-",
+    "status": "handbook copy, session unverified",
+    "session": "unverified",
+    "titleSource": "https://studylib.net/doc/27828890/faculty-handbook-for-cyber-security-"
+  },
+  {
+    "code": "COS 202",
+    "title": "Computer Programming II",
+    "level": 200,
+    "department": "Cyber Security",
+    "semester": "Second semester",
+    "source": "https://studylib.net/doc/27828890/faculty-handbook-for-cyber-security-",
+    "status": "handbook copy, session unverified",
+    "session": "unverified",
+    "titleSource": "https://studylib.net/doc/27828890/faculty-handbook-for-cyber-security-"
+  },
+  {
+    "code": "CYB 299",
+    "title": "SIWES I",
+    "level": 200,
+    "department": "Cyber Security",
+    "semester": "Second semester",
+    "source": "https://studylib.net/doc/27828890/faculty-handbook-for-cyber-security-",
+    "status": "handbook copy, session unverified",
+    "session": "unverified",
+    "titleSource": "https://studylib.net/doc/27828890/faculty-handbook-for-cyber-security-"
+  },
+  {
+    "code": "LAUTECHCYB 202",
+    "title": "Operating System in Cyber Context",
+    "level": 200,
+    "department": "Cyber Security",
+    "semester": "Second semester",
+    "source": "https://studylib.net/doc/27828890/faculty-handbook-for-cyber-security-",
+    "status": "handbook copy, session unverified",
+    "session": "unverified",
+    "titleSource": "https://studylib.net/doc/27828890/faculty-handbook-for-cyber-security-"
+  },
+  {
+    "code": "LAUTECHCYB 204",
+    "title": "Introduction to Blockchain Technology",
+    "level": 200,
+    "department": "Cyber Security",
+    "semester": "Second semester",
+    "source": "https://studylib.net/doc/27828890/faculty-handbook-for-cyber-security-",
+    "status": "handbook copy, session unverified",
+    "session": "unverified",
+    "titleSource": "https://studylib.net/doc/27828890/faculty-handbook-for-cyber-security-"
+  },
+  {
+    "code": "LAUTECHCYB 206",
+    "title": "Computer Communication and Networks",
+    "level": 200,
+    "department": "Cyber Security",
+    "semester": "Second semester",
+    "source": "https://studylib.net/doc/27828890/faculty-handbook-for-cyber-security-",
+    "status": "handbook copy, session unverified",
+    "session": "unverified",
+    "titleSource": "https://studylib.net/doc/27828890/faculty-handbook-for-cyber-security-"
   }
 ];
