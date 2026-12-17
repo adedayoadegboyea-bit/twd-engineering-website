@@ -25,7 +25,20 @@ Deno.serve(async req=>{
   if(!q.ok)return out({error:'Teaching quota temporarily unavailable.'},503);
   if(await q.json()!==true)return out({error:'Daily free live teaching limit reached. Continue with the offline study resources.'},429);
   const ai=await fetch('https://api.openai.com/v1/responses',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},signal:AbortSignal.timeout(55000),body:JSON.stringify({model:Deno.env.get('OPENAI_TUTOR_MODEL')||'gpt-4o-mini',store:false,max_output_tokens:3000,instructions:instructions+'\nMode: '+modes[b.mode],input:JSON.stringify({course_context:b.context,learner_supplied_syllabus:b.syllabus,question:b.prompt,count}),...(b.mode==='quiz'?{text:{format:{type:'json_object'}}}:{})})});
-  if(!ai.ok){console.error('Student tutor provider status',ai.status);return out({error:'Live AI provider unavailable. Try the free local classroom instead.'},502);}
+  if(!ai.ok){
+   const body=await ai.json().catch(()=>null);
+   const code=typeof body?.error?.code==='string'?body.error.code:'';
+   const type=typeof body?.error?.type==='string'?body.error.type:'';
+   let category='provider_error',message='Live AI is temporarily unavailable. Stored lessons and practice remain free.';
+   if(ai.status===401){category='api_authentication';message='The AI service rejected the website’s API key. TW&D management needs to check its API key.';}
+   else if(ai.status===402||['insufficient_quota','api_key_spend_limit_exceeded','billing_hard_limit_reached','project_spend_limit_exceeded'].includes(code)||type==='insufficient_quota'){category='api_billing';message='The website’s AI account has insufficient API credits or has reached a spending limit. TW&D management must check API billing. Stored lessons remain free.';}
+   else if(ai.status===403||ai.status===404){category='api_permission';message='The AI account cannot access the configured model or endpoint. TW&D management needs to check model and API key permissions.';}
+   else if(ai.status===429){category='api_rate_limit';message='The AI service is temporarily rate limited. Try again later or use stored lessons.';}
+   else if(ai.status===400){category='api_request';message='The AI service rejected the generation request. TW&D management needs to check the configured model and request settings.';}
+   else if(ai.status>=500){category='api_outage';message='The AI provider is temporarily experiencing an error. Try again later or use stored lessons.';}
+   console.error('Student tutor provider failure',ai.status,category);
+   return out({error:message,category,provider_status:ai.status},502);
+  }
   const data=await ai.json(),answer=data.output?.flatMap((o:any)=>o.content||[]).filter((x:any)=>x.type==='output_text').map((x:any)=>x.text).join('\n');
   if(!answer||data.status!=='completed')return out({error:'Incomplete AI response. Try a smaller topic or fewer questions.'},502);
   if(b.mode==='quiz'){let v;try{v=JSON.parse(answer)}catch{return out({error:'Quiz could not be validated. Try again.'},502)}const a=v?.questions;if(!Array.isArray(a)||a.length!==count||a.some((x:any)=>!x||typeof x.q!=='string'||typeof x.c!=='string'||typeof x.explanation!=='string'||!Array.isArray(x.w)||x.w.length!==3||x.w.some((w:any)=>typeof w!=='string'||!w.trim())||new Set([x.c,...x.w]).size!==4||!x.q.trim()||!x.c.trim()||!x.explanation.trim()||x.q.length>1500||x.explanation.length>2500||[x.c,...x.w].some((w:string)=>w.length>500)))return out({error:'Quiz could not be validated. Try again.'},502);return out({questions:a,source:'AI-generated original practice, not past papers'});}
