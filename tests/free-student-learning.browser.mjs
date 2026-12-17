@@ -10,6 +10,9 @@ import {commonCourses} from '../knowledge/student-common-courses.mjs';
 import {timetableCodes} from '../knowledge/lautech-current-codes.mjs';
 import {handbookClassrooms} from '../knowledge/lautech-handbook-classrooms.mjs';
 import {coursePractice} from '../knowledge/lautech-course-practice.mjs';
+import {eeeHistorical,eeeLaterElectives} from '../knowledge/lautech-eee-historical.mjs';
+import {eeeRecordPractice} from '../knowledge/lautech-eee-record-practice.mjs';
+assert.equal(eeeHistorical.length,90);assert.equal(new Set(eeeHistorical.map(x=>x.code)).size,90);assert.equal(eeeHistorical.reduce((n,x)=>n+x.topics.length,0),457);assert.equal(eeeHistorical.filter(x=>x.timetableCodeMatch).length,25);assert.equal(eeeLaterElectives.length,5);assert(eeeHistorical.every(x=>x.topics.length>=4&&eeeRecordPractice[x.code.replace(/\s/g,'')]?.length&&Number.isInteger(x.units)));assert(eeeHistorical.every(x=>!Object.keys(x).some(k=>/grade|score|matric|studentName|registrationNumber/i.test(k))));
 assert.equal(handbookClassrooms.length,303);assert(handbookClassrooms.every(x=>x.code&&x.title&&x.topics.length>=4&&x.source));assert(Object.values(coursePractice).flat().length>=130);assert(Object.values(coursePractice).flat().every(q=>new Set([q.c,...q.w]).size===q.w.length+1));
 assert(timetableCodes.length>=400);assert.equal(new Set(timetableCodes.map(x=>x.code)).size,timetableCodes.length);
 assert.equal(institutions.length,136);assert.equal(programmes.length,62);assert.equal(commonCourses.length,17);
@@ -91,5 +94,18 @@ await page.click('#topicQuiz');await page.locator('#quizView').waitFor();await p
 await page.reload();await page.selectOption('#department','Physiology');await page.selectOption('#level','300 Level / Year 3');await page.selectOption('#semester','First semester');await page.selectOption('#course','handbook-pio-pio-303');await page.click('#openCourse');await page.locator('#savedLectures summary').click();assert.equal(await page.locator('#savedLectureList button').count(),4);await page.click('[data-view=quiz]');await page.click('#start');assert.equal(await page.locator('#examForm fieldset').count(),2);
 await page.click('#clearSavedBank');assert.equal(await page.locator('#start').isDisabled(),true);
 console.log('PASS physiology reference, editable topic outline, mocked live lecture, next topic, local notebook, saved question accumulation and clearing');
+
+await page.goto(base+'/knowledge/students.html?institution=lautech&curriculum=eee-historical');
+assert.equal(await page.locator('#academicSession').inputValue(),'eee-historical');
+assert.equal(await page.locator('#department').inputValue(),'Electrical/Electronic Engineering');
+for(const level of [100,200,300,400,500]){await page.selectOption('#level',level+' Level / Year '+level/100);for(const semester of ['First semester','Second semester']){await page.selectOption('#semester',semester);const actual=await page.locator('#course option[value^="eee-record-"]').count();assert.equal(actual,eeeHistorical.filter(x=>x.level===level&&x.semester===semester).length);}}
+await page.selectOption('#level','400 Level / Year 4');await page.selectOption('#semester','Second semester');await page.selectOption('#course','eee-record-fet400');await page.click('#openCourse');
+assert.match(await page.locator('#curriculumComparison').textContent(),/4 credit unit.*6 units/);
+assert.match(await page.locator('#lessonMeta').textContent(),/2010\/2011/);
+assert.match(await page.locator('#tutorSyllabus').inputValue(),/Logbook/);
+await page.click('[data-view=quiz]');await page.click('#start');assert.equal(await page.locator('#examForm fieldset').count(),1);await page.locator('#examForm input').first().check();await page.locator('#examForm button').click();assert.match(await page.locator('#result').textContent(),/Correct answer/);
+await page.goto(base+'/knowledge/students.html?institution=lautech&course=eee-record-eee303');assert.match(await page.locator('#lessonTitle').textContent(),/EEE 303.*ELECTRIC CIRCUIT THEORY I/);assert.equal(await page.locator('#academicSession').inputValue(),'eee-historical');
+await page.selectOption('#department','Marketing');assert.equal(await page.locator('#academicSession').inputValue(),'2025/2026');
+console.log('PASS all 90 historical EEE entries across ten semesters, historical credit comparison, free practice and deep link');
 assert.deepEqual(errors,[]);console.log('PASS mocked worldwide search and missing course fallback; unavailable tests not fabricated');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
