@@ -1,4 +1,4 @@
-// Course metadata only, from historical semester records. Repeat appearances removed. Observed semester is not necessarily the prescribed curriculum. Timetable matches are code-only comparisons against existing indexed 2025/26 references.
+// Anonymised historical academic course metadata only. First recorded semester, not compulsory curriculum. Current code match is not title verification.
 export const eeeHistorical=[
   {
     "id": "eee-record-bio101",
@@ -109,7 +109,8 @@ export const eeeHistorical=[
     "note": "Select a topic to learn. Topics are original study plans, not transcribed official outlines.",
     "questions": [],
     "lessons": [],
-    "timetableCodeMatch": true
+    "timetableCodeMatch": true,
+    "comparison": "2014/2015 handbook uses Introductory Chemistry; historical record uses General Chemistry."
   },
   {
     "id": "eee-record-chm191",
@@ -183,7 +184,8 @@ export const eeeHistorical=[
     "note": "Select a topic to learn. Topics are original study plans, not transcribed official outlines.",
     "questions": [],
     "lessons": [],
-    "timetableCodeMatch": false
+    "timetableCodeMatch": false,
+    "comparison": "2014/2015 handbook uses Fundamentals of Drawing; historical record title preserved."
   },
   {
     "id": "eee-record-gns101",
@@ -479,7 +481,8 @@ export const eeeHistorical=[
     "note": "Select a topic to learn. Topics are original study plans, not transcribed official outlines.",
     "questions": [],
     "lessons": [],
-    "timetableCodeMatch": false
+    "timetableCodeMatch": false,
+    "comparison": "2014/2015 handbook uses Introductory Chemistry; historical record uses General Chemistry."
   },
   {
     "id": "eee-record-chm192",
@@ -1629,7 +1632,7 @@ export const eeeHistorical=[
     "note": "Select a topic to learn. Topics are original study plans, not transcribed official outlines.",
     "questions": [],
     "lessons": [],
-    "timetableCodeMatch": false
+    "timetableCodeMatch": true
   },
   {
     "id": "eee-record-eee303",
@@ -1778,7 +1781,7 @@ export const eeeHistorical=[
     "note": "Select a topic to learn. Topics are original study plans, not transcribed official outlines.",
     "questions": [],
     "lessons": [],
-    "timetableCodeMatch": false
+    "timetableCodeMatch": true
   },
   {
     "id": "eee-record-eee311",
@@ -2297,7 +2300,8 @@ export const eeeHistorical=[
     "note": "Select a topic to learn. Topics are original study plans, not transcribed official outlines.",
     "questions": [],
     "lessons": [],
-    "timetableCodeMatch": true
+    "timetableCodeMatch": true,
+    "comparison": "2014/2015 handbook describes microprocessor system design; historical record title preserved."
   },
   {
     "id": "eee-record-cve401",
@@ -2483,7 +2487,7 @@ export const eeeHistorical=[
     "note": "Select a topic to learn. Topics are original study plans, not transcribed official outlines.",
     "questions": [],
     "lessons": [],
-    "timetableCodeMatch": false
+    "timetableCodeMatch": true
   },
   {
     "id": "eee-record-eee409",
@@ -2669,7 +2673,8 @@ export const eeeHistorical=[
     "note": "Select a topic to learn. Topics are original study plans, not transcribed official outlines.",
     "questions": [],
     "lessons": [],
-    "timetableCodeMatch": false
+    "timetableCodeMatch": false,
+    "comparison": "2014/2015 handbook lists SIWES as 6 units; 2010/2011 record lists 4 units."
   },
   {
     "id": "eee-record-che519",
@@ -3336,5 +3341,152 @@ export const eeeHistorical=[
     "questions": [],
     "lessons": [],
     "timetableCodeMatch": false
+  }
+];
+export const eeeLaterElectives=[
+  {
+    "id": "eee-handbook-eee-511",
+    "code": "EEE 511",
+    "title": "Power Systems Engineering I",
+    "units": 3,
+    "department": "Electrical/Electronic Engineering",
+    "level": 500,
+    "semester": "First semester",
+    "session": "2014/2015",
+    "source": "https://studylib.net/doc/27460476/dokumen.tips-handbook-inner-11-lautech",
+    "sourceLabel": "2014/2015 LAUTECH engineering handbook, departmental elective reference",
+    "mode": "2014/2015 elective reference",
+    "topics": [
+      "Power system components",
+      "Per-unit quantities",
+      "Load flow concepts",
+      "Fault analysis",
+      "Protection"
+    ],
+    "reading": [
+      [
+        "MIT OpenCourseWare",
+        "https://ocw.mit.edu/"
+      ]
+    ],
+    "note": "Historical elective reference, not confirmed current registration.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "id": "eee-handbook-eee-513",
+    "code": "EEE 513",
+    "title": "Electric Energy Utilization",
+    "units": 3,
+    "department": "Electrical/Electronic Engineering",
+    "level": 500,
+    "semester": "First semester",
+    "session": "2014/2015",
+    "source": "https://studylib.net/doc/27460476/dokumen.tips-handbook-inner-11-lautech",
+    "sourceLabel": "2014/2015 LAUTECH engineering handbook, departmental elective reference",
+    "mode": "2014/2015 elective reference",
+    "topics": [
+      "Electrical loads",
+      "Energy efficiency",
+      "Electric heating",
+      "Lighting",
+      "Demand management"
+    ],
+    "reading": [
+      [
+        "MIT OpenCourseWare",
+        "https://ocw.mit.edu/"
+      ]
+    ],
+    "note": "Historical elective reference, not confirmed current registration.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "id": "eee-handbook-eee-515",
+    "code": "EEE 515",
+    "title": "High Voltage Engineering and Switch Gear Technology",
+    "units": 3,
+    "department": "Electrical/Electronic Engineering",
+    "level": 500,
+    "semester": "First semester",
+    "session": "2014/2015",
+    "source": "https://studylib.net/doc/27460476/dokumen.tips-handbook-inner-11-lautech",
+    "sourceLabel": "2014/2015 LAUTECH engineering handbook, departmental elective reference",
+    "mode": "2014/2015 elective reference",
+    "topics": [
+      "High voltage concepts",
+      "Insulation",
+      "Dielectric breakdown",
+      "Switchgear principles",
+      "Electrical safety"
+    ],
+    "reading": [
+      [
+        "MIT OpenCourseWare",
+        "https://ocw.mit.edu/"
+      ]
+    ],
+    "note": "Historical elective reference, not confirmed current registration.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "id": "eee-handbook-eee-525",
+    "code": "EEE 525",
+    "title": "Information and Statistical Communication Theory",
+    "units": 3,
+    "department": "Electrical/Electronic Engineering",
+    "level": 500,
+    "semester": "First semester",
+    "session": "2014/2015",
+    "source": "https://studylib.net/doc/27460476/dokumen.tips-handbook-inner-11-lautech",
+    "sourceLabel": "2014/2015 LAUTECH engineering handbook, departmental elective reference",
+    "mode": "2014/2015 elective reference",
+    "topics": [
+      "Random signals",
+      "Probability",
+      "Entropy",
+      "Channel capacity",
+      "Noise"
+    ],
+    "reading": [
+      [
+        "MIT OpenCourseWare",
+        "https://ocw.mit.edu/"
+      ]
+    ],
+    "note": "Historical elective reference, not confirmed current registration.",
+    "questions": [],
+    "lessons": []
+  },
+  {
+    "id": "eee-handbook-eee-535",
+    "code": "EEE 535",
+    "title": "Microelectronic Technology",
+    "units": 3,
+    "department": "Electrical/Electronic Engineering",
+    "level": 500,
+    "semester": "First semester",
+    "session": "2014/2015",
+    "source": "https://studylib.net/doc/27460476/dokumen.tips-handbook-inner-11-lautech",
+    "sourceLabel": "2014/2015 LAUTECH engineering handbook, departmental elective reference",
+    "mode": "2014/2015 elective reference",
+    "topics": [
+      "Integrated circuit principles",
+      "Fabrication concepts",
+      "Device scaling",
+      "Interconnections",
+      "Testing"
+    ],
+    "reading": [
+      [
+        "MIT OpenCourseWare",
+        "https://ocw.mit.edu/"
+      ]
+    ],
+    "note": "Historical elective reference, not confirmed current registration.",
+    "questions": [],
+    "lessons": []
   }
 ];
