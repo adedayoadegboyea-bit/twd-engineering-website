@@ -2,6 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://twdengineeringconsult.com/</loc>
+    <lastmod>2026-12-21</lastmod>
     <image:image>
       <image:loc>https://twdengineeringconsult.com/assets/home/construction-site.webp</image:loc>
     </image:image>
@@ -14,12 +15,14 @@
   </url>
   <url>
     <loc>https://twdengineeringconsult.com/projects.html</loc>
+    <lastmod>2026-12-21</lastmod>
     <image:image>
       <image:loc>https://twdengineeringconsult.com/assets/home/building-finish.webp</image:loc>
     </image:image>
   </url>
   <url>
     <loc>https://twdengineeringconsult.com/about.html</loc>
+    <lastmod>2026-12-21</lastmod>
     <image:image>
       <image:loc>https://twdengineeringconsult.com/assets/home/engineering-site-visit.webp</image:loc>
     </image:image>
@@ -98,4 +101,5 @@
   <url><loc>https://twdengineeringconsult.com/payments.html</loc></url>
   <url><loc>https://twdengineeringconsult.com/knowledge/classes.html</loc></url>
   <url><loc>https://twdengineeringconsult.com/knowledge/students.html</loc></url>
+  <url><loc>https://twdengineeringconsult.com/services-portal.html</loc><lastmod>2026-12-21</lastmod></url>
 </urlset>

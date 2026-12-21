@@ -1,5 +1,8 @@
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "./supabase-config.js";
 
+// Route older homepage service bookmarks to their new directory groups.
+const movedSections={"#lautech-study":"education","#professional-academy":"education","#construction-knowledge":"education","#engineering-testing":"engineering-services","#jobs":"company-resources","#mobile-app":"company-resources","#nigeria-news":"company-resources"};
+if(movedSections[location.hash])location.replace("/services-portal.html#"+movedSections[location.hash]);
 const menu = document.getElementById("homeMenuButton");
 const nav = document.getElementById("homeNav");
 const compact = window.matchMedia("(max-width: 970px)");

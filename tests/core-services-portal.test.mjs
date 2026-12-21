@@ -1,0 +1,27 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync,existsSync,statSync} from 'node:fs';
+import {resolve} from 'node:path';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const links=h=>[...h.matchAll(/<a\b[^>]*\bhref="([^"]+)"/gi)].map(m=>m[1]);
+test('home foregrounds construction and property, with one directory destination',()=>{
+ const h=read('index.html');
+ const body=h.split('<body')[1];
+ assert.match(h,/<title>Construction Company &amp; Property Sales/);
+ for(const id of ['services','property-services','projects','contact']) assert.match(body,new RegExp('id="'+id+'"'));
+ assert(links(body).includes('services-portal.html'));
+ const allowed=new Set(['#main','./','#services','#property-services','projects.html','about.html','#contact','services-portal.html','projects.html#project-records','about.html#company-team','projects.html#latest-gallery','#projects','royal-garden-estate.html','oore-ofe-jagun.html','first-dammy-school-lagos.html','privacy-policy.html']);
+ for(const url of links(body))if(!/^(https:|mailto:|tel:)/.test(url))assert(allowed.has(url),'Unexpected homepage service link: '+url);
+ assert(!/id="(?:lautech-study|professional-academy|engineering-testing|construction-knowledge)"/.test(body));
+ const meta=JSON.parse(h.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+ assert(meta['@graph'].some(x=>x.serviceType==='Building Construction, Civil Works and Property Sales'));
+});
+test('portal lists each existing destination and sitemap is registered',()=>{
+ const html=read('services-portal.html');
+ assert.match(html,/Other services portal/);
+ for(const url of ['services.html','engineering-testing.html','ndt-analysis.html','knowledge/students.html','professional-academy.html','design-studio.html','quotation.html','payments.html','invoice.html','client-portal.html','marketplace.html','careers.html','account.html','jobs.html','management.html','finance.html','app-download.html'])assert(links(html).includes(url),'Missing portal tool: '+url);
+ for(const href of links(html)){const p=href.split('#')[0];if(!p||p==='/')continue;const dest=resolve(p.startsWith('/')?p.slice(1):p);assert(existsSync(dest),'Broken portal link: '+href);if(statSync(dest).isDirectory())assert(existsSync(resolve(dest,'index.html')),'Directory has no index: '+href);}
+ assert.match(read('sitemap.xml'),/https:\/\/twdengineeringconsult\.com\/services-portal\.html/);
+ assert.match(read('robots.txt'),/Sitemap: https:\/\/twdengineeringconsult\.com\/sitemap\.xml/);
+ assert(JSON.parse(read('site-search-index.json')).some(x=>x.url==='/services-portal.html'));
+});

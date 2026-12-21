@@ -1,0 +1,63 @@
+name: Verify core business portal and notify search engines
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'services-portal.html'
+      - 'home.css'
+      - 'home.js'
+      - 'about.html'
+      - 'projects.html'
+      - 'site-search-index.json'
+      - 'sitemap.xml'
+      - 'tests/core-services-portal.test.mjs'
+      - '.github/workflows/core-business-indexnow.yml'
+permissions:
+  contents: read
+concurrency:
+  group: core-business-indexnow
+  cancel-in-progress: true
+jobs:
+  verify-and-notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/core-services-portal.test.mjs
+      - name: Wait for updated pages and send IndexNow notification
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib, time, urllib.request, urllib.error
+          host = 'twdengineeringconsult.com'
+          base = 'https://' + host
+          pages = {'/': 'index.html', '/services-portal.html': 'services-portal.html',
+                   '/about.html': 'about.html', '/projects.html': 'projects.html'}
+          key_file = next(p for p in pathlib.Path('.').glob('*.txt') if len(p.stem) == 32 and p.read_text().strip() == p.stem)
+          key = key_file.stem
+          def get(path):
+              req = urllib.request.Request(base + path + '?refresh=' + os.environ['GITHUB_SHA'], headers={'User-Agent':'TWD-site-deployment-check/1.0','Cache-Control':'no-cache'})
+              with urllib.request.urlopen(req, timeout=20) as response:
+                  return response.read()
+          for attempt in range(30):
+              try:
+                  good = all(get(url).strip() == pathlib.Path(path).read_bytes().strip() for url,path in pages.items())
+                  if good and get('/' + key_file.name).decode().strip() == key:
+                      print('PASS updated public pages and ownership key are live')
+                      break
+              except (OSError, urllib.error.URLError) as exc:
+                  print('Waiting for public Pages deployment:', type(exc).__name__)
+              time.sleep(10)
+          else:
+              raise SystemExit('Updated pages could not be verified; IndexNow submission skipped.')
+          body = json.dumps({'host':host, 'key':key, 'keyLocation':base+'/'+key_file.name, 'urlList':[base+path for path in pages]}).encode()
+          req = urllib.request.Request('https://api.indexnow.org/indexnow', data=body, headers={'Content-Type':'application/json; charset=utf-8','User-Agent':'TWD-site-deployment-check/1.0'}, method='POST')
+          with urllib.request.urlopen(req, timeout=40) as response:
+              if response.status not in (200,202):
+                  raise SystemExit('Unexpected IndexNow HTTP status ' + str(response.status))
+              print('IndexNow accepted notification for',len(pages),'URLs (HTTP',response.status,'). Indexing is determined by each search engine.')
+          PY

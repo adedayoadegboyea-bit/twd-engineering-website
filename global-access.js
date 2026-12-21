@@ -2,7 +2,7 @@
 (function(){
   if(document.querySelector('script[data-twd-platform-shell]')) return;
   var script=document.createElement('script');
-  script.src='/platform-shell.js?v=20261122-unified';
+  script.src='/platform-shell.js?v=20261221-core-portal';
   script.defer=true;
   script.setAttribute('data-twd-platform-shell','');
   document.head.appendChild(script);

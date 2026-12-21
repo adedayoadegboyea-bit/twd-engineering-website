@@ -23,17 +23,16 @@
     dock.className="luxury-explore-dock";
     dock.setAttribute("aria-label","Quick access");
     dock.innerHTML='<span class="luxury-explore-label">EXPLORE</span>'
-      +'<a href="marketplace.html" class="luxury-explore-link marketplace-link"><span>MARKETPLACE</span><b>↗</b></a>'
-      +'<a href="index.html#nigeria-news" class="luxury-explore-link insights-link"><span>INSIGHTS</span><b>↓</b></a>'
-      +'<a href="careers.html" class="luxury-explore-link careers-link"><span>CAREERS</span><b>↗</b></a>'
-      +'<a href="account.html" class="luxury-explore-link account-link"><span>MY ACCOUNT</span><b>↗</b></a>';
+      +'<a href="index.html#services" class="luxury-explore-link"><span>CONSTRUCTION</span><b>↗</b></a>'
+      +'<a href="index.html#property-services" class="luxury-explore-link"><span>PROPERTY SALES</span><b>↗</b></a>'
+      +'<a href="services-portal.html" class="luxury-explore-link"><span>OTHER SERVICES PORTAL</span><b>↗</b></a>';
     document.body.appendChild(dock);
   }
 
   if(!isProject&&!isMarketplace)return;
 
   if(isProject){
-    const links=[["HOME",home],["SERVICES",home+"#services"],["PROJECTS","projects.html"],["MARKETPLACE","marketplace.html"],["INSIGHTS",home+"#nigeria-news"],["MY ACCOUNT","account.html"],["CONTACT",home+"#contact"]];
+    const links=[["HOME",home],["CONSTRUCTION",home+"#services"],["PROPERTY SALES",home+"#property-services"],["PROJECTS","projects.html"],["OTHER SERVICES PORTAL","services-portal.html"],["CONTACT",home+"#contact"]];
     const bar=document.createElement("div");
     bar.className="site-flow-bar";
     bar.innerHTML='<div class="site-flow-inner"><span class="site-flow-label">TW&D NAVIGATION</span>'+links.map(([label,url])=>'<a href="'+url+'" class="'+(label==="PROJECTS"?"current":"")+'">'+label+'</a>').join("")+'</div>';
