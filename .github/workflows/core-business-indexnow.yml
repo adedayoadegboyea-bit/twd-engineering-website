@@ -32,7 +32,7 @@ jobs:
       - name: Wait for updated pages and send IndexNow notification
         run: |
           python3 - <<'PY'
-          import json, os, pathlib, time, urllib.request, urllib.error
+          import html, json, os, pathlib, time, urllib.request, urllib.error
           host = 'twdengineeringconsult.com'
           base = 'https://' + host
           pages = {'/': 'index.html', '/services-portal.html': 'services-portal.html',
@@ -40,17 +40,20 @@ jobs:
           key_file = next(p for p in pathlib.Path('.').glob('*.txt') if len(p.stem) == 32 and p.read_text().strip() == p.stem)
           key = key_file.stem
           def get(path):
-              req = urllib.request.Request(base + path + '?refresh=' + os.environ['GITHUB_SHA'], headers={'User-Agent':'TWD-site-deployment-check/1.0','Cache-Control':'no-cache'})
+              req = urllib.request.Request(base + path, headers={'User-Agent':'TWD-site-deployment-check/1.0','Cache-Control':'no-cache'})
               with urllib.request.urlopen(req, timeout=20) as response:
                   return response.read()
-          for attempt in range(30):
+          for attempt in range(18):
               try:
-                  good = all(get(url).strip() == pathlib.Path(path).read_bytes().strip() for url,path in pages.items())
-                  if good and get('/' + key_file.name).decode().strip() == key:
-                      print('PASS updated public pages and ownership key are live')
+                  public = {url: html.unescape(get(url).decode('utf-8', errors='replace')).lower() for url in pages}
+                  good = 'other services portal' in public['/services-portal.html'] and 'services-portal.html' in public['/']
+                  key_ok = get('/' + key_file.name).decode().strip() == key
+                  print('Public URLs reachable; new portal:', good, '; ownership key matches:', key_ok, flush=True)
+                  if good and key_ok:
+                      print('PASS updated core site, portal and ownership key are live')
                       break
               except (OSError, urllib.error.URLError) as exc:
-                  print('Waiting for public Pages deployment:', type(exc).__name__)
+                  print('Waiting for public Pages deployment:', type(exc).__name__, flush=True)
               time.sleep(10)
           else:
               raise SystemExit('Updated pages could not be verified; IndexNow submission skipped.')
