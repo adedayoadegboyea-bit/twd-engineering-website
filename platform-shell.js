@@ -10,7 +10,7 @@
   var current=location.pathname.split('/').pop() || 'index.html';
   var header=document.createElement('header');
   header.className='twd-platform-header';
-  header.innerHTML='<div class="twd-platform-inner"><a class="twd-platform-brand" href="/"><img src="/assets/twd-luxury-logo.svg" alt="TW&D Engineering Consult & Services Ltd"><span>ENGINEER · BUILD · DELIVER</span></a><button class="twd-platform-toggle" type="button" aria-expanded="false" aria-controls="twdPlatformNav">Menu <span aria-hidden="true">☰</span></button><nav id="twdPlatformNav" class="twd-platform-nav" aria-label="TW&D main navigation">'+links.map(function(item){var active=location.pathname===item[1]?' aria-current="page"':'';return '<a href="'+item[1]+'"'+active+'>'+item[0]+'</a>';}).join('')+'</nav></div>';
+  header.innerHTML='<div class="twd-platform-inner"><a class="twd-platform-brand" href="/"><img src="/assets/twd-official-logo.jpg" alt="TW&D Engineering Consult & Services Ltd"><span>ENGINEER · BUILD · DELIVER</span></a><button class="twd-platform-toggle" type="button" aria-expanded="false" aria-controls="twdPlatformNav">Menu <span aria-hidden="true">☰</span></button><nav id="twdPlatformNav" class="twd-platform-nav" aria-label="TW&D main navigation">'+links.map(function(item){var active=location.pathname===item[1]?' aria-current="page"':'';return '<a href="'+item[1]+'"'+active+'>'+item[0]+'</a>';}).join('')+'</nav></div>';
   if(legacy){legacy.hidden=true;legacy.setAttribute('aria-hidden','true');}
   document.body.insertBefore(header,document.body.firstChild);
   var toggle=header.querySelector('.twd-platform-toggle'),nav=header.querySelector('.twd-platform-nav');

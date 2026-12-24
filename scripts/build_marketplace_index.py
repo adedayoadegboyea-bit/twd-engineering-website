@@ -18,6 +18,9 @@ def page(path, title, description, content):
     return f"""<!doctype html>
 <html lang="en">
 <head>
+<link rel="icon" type="image/png" sizes="128x128" href="/assets/twd-favicon.png">
+<link rel="apple-touch-icon" href="/assets/twd-favicon.png">
+<link rel="stylesheet" href="/assets/twd-brand.css?v=20261224">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{escape(title)} | TW&amp;D Marketplace</title>
@@ -27,7 +30,7 @@ def page(path, title, description, content):
 <script defer src="/site-search.js"></script>
 </head>
 <body>
-<header class="mp-header"><div class="mp-container mp-nav"><a class="mp-brand" href="/"><img src="/assets/twd-luxury-logo.svg" alt="TW&amp;D Engineering">TW&amp;D</a><nav><a href="/marketplace.html">Marketplace</a><a href="/marketplace-listings/">Approved listings</a></nav></div></header>
+<header class="mp-header"><div class="mp-container mp-nav"><a class="mp-brand" href="/"><img src="/assets/twd-official-logo.jpg" alt="TW&amp;D Engineering">TW&amp;D</a><nav><a href="/marketplace.html">Marketplace</a><a href="/marketplace-listings/">Approved listings</a></nav></div></header>
 <main class="mp-container" style="padding-block:2rem">{content}</main>
 </body>
 </html>

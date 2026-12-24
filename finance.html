@@ -11,9 +11,12 @@
 </style>
 <link rel="stylesheet" href="pages.css?v=761be793a5f9">
 <script defer src="/site-search.js"></script>
+<link rel="icon" type="image/png" sizes="128x128" href="/assets/twd-favicon.png">
+<link rel="apple-touch-icon" href="/assets/twd-favicon.png">
+<link rel="stylesheet" href="/assets/twd-brand.css?v=20261224">
 </head>
 <body class="refined-finance" data-refined-page data-site-flow="off">
-<header class="topbar"><div class="brand">TW&amp;D ENGINEERING · FINANCE DESK</div><div class="top-actions"><a class="btn secondary" href="management.html" style="text-decoration:none">Management Portal</a><button id="signout" class="btn danger hidden" type="button">Sign Out</button></div></header>
+<header class="topbar"><div class="brand twd-brand-pair"><img class="twd-added-logo" src="/assets/twd-official-logo.jpg" alt="TW&amp;D Engineering Consult &amp; Services Ltd" width="1402" height="1122"><span>Finance Desk</span></div><div class="top-actions"><a class="btn secondary" href="management.html" style="text-decoration:none">Management Portal</a><button id="signout" class="btn danger hidden" type="button">Sign Out</button></div></header>
 <main class="wrap">
 <section id="loginPanel" class="panel login"><h1>Administrator sign-in</h1><p class="sub">Invoices and receipts are restricted to authorised TW&amp;D administrators.</p><form id="loginForm"><label class="field">Administrator email<input id="email" type="email" autocomplete="username" required></label><br><label class="field">Password<input id="password" type="password" autocomplete="current-password" required></label><br><button class="btn" type="submit">Sign in securely</button></form><div id="loginStatus" class="status" role="status"></div></section>
 <div id="financeApp" class="hidden">
@@ -49,7 +52,7 @@
 <p class="toolbar-note">The document is generated in this browser for printing. This version does not save an accounting ledger or automatically verify transfers.</p>
 </section>
 <section class="doc" id="documentPreview" aria-label="Document preview">
-<div class="doc-head"><div><h2>TW&amp;D ENGINEERING</h2><strong>TW&amp;D Engineering Consult &amp; Services Ltd</strong><p>25 Engr Adedayo Close, Olateju Olanase Street,<br>Akingbade Area, Ibadan, Oyo State, Nigeria</p><p>Phone: 08035774420<br>Email: accounts@twdengineeringconsult.com</p></div><div class="doc-kind"><h1 id="previewTitle">INVOICE</h1><strong id="previewNumber"></strong><p id="previewDate"></p><p id="previewDue"></p><span id="previewStatus" class="doc-status hidden"></span></div></div>
+<div class="doc-head"><div><img class="twd-document-logo" src="/assets/twd-official-logo.jpg" alt="TW&amp;D Engineering Consult &amp; Services Ltd" width="1402" height="1122"><h2>TW&amp;D ENGINEERING</h2><strong>TW&amp;D Engineering Consult &amp; Services Ltd</strong><p>25 Engr Adedayo Close, Olateju Olanase Street,<br>Akingbade Area, Ibadan, Oyo State, Nigeria</p><p>Phone: 08035774420<br>Email: accounts@twdengineeringconsult.com</p></div><div class="doc-kind"><h1 id="previewTitle">INVOICE</h1><strong id="previewNumber"></strong><p id="previewDate"></p><p id="previewDue"></p><span id="previewStatus" class="doc-status hidden"></span></div></div>
 <div class="doc-meta"><div><h3>BILL TO / RECEIVED FROM</h3><p id="previewCustomer"></p><p id="previewContact"></p><p id="previewAddress"></p></div><div><h3>PROJECT / SERVICE</h3><p id="previewProject"></p><p id="previewLocation"></p><p id="previewReference"></p></div></div>
 <table class="doc-table"><thead><tr><th>Description</th><th>Qty</th><th>Unit price</th><th>Amount (₦)</th></tr></thead><tbody id="previewItems"></tbody></table>
 <div class="totals"><div><span>Subtotal</span><strong id="previewSubtotal"></strong></div><div><span>Tax / VAT</span><strong id="previewTax"></strong></div><div class="grand"><span>Total</span><strong id="previewTotal"></strong></div><div id="previewPaidRow"><span>Amount received</span><strong id="previewPaid"></strong></div><div id="previewBalanceRow"><span>Balance outstanding</span><strong id="previewBalance"></strong></div></div>

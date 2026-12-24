@@ -8,7 +8,7 @@ body{font-family:Inter,Arial,sans-serif;color:var(--tw-ink);background:#fff}
 .site-header .brand{display:flex;align-items:center;gap:12px;flex:0 0 205px;text-decoration:none;color:var(--tw-navy)}
 .site-header .brand img{width:190px;max-height:58px;object-fit:contain}
 .site-header .brand .brand-mark,.site-header .brand .brand-twd{font-size:0}
-.site-header .brand .brand-mark:after,.site-header .brand .brand-twd:after{content:'';display:block;width:190px;height:58px;background:url('assets/twd-luxury-logo.svg') center/contain no-repeat}
+.site-header .brand .brand-mark:after,.site-header .brand .brand-twd:after{content:'';display:block;width:190px;height:58px;background:url('assets/twd-official-logo.jpg') center/contain no-repeat}
 .site-header .brand>div:not(.brand-mark){display:none}
 .site-header .brand .brand-engineering{display:none}
 .site-header nav{gap:18px}
@@ -30,7 +30,7 @@ body{font-family:Inter,Arial,sans-serif;color:var(--tw-ink);background:#fff}
 .mp-header nav a:hover,.mp-header nav a.active{color:var(--tw-gold2)!important}
 .mp-sell-btn,.account-btn{background:linear-gradient(135deg,var(--tw-gold2),var(--tw-gold))!important;color:var(--tw-deep)!important;font-weight:900!important}
 /* Project detail header */
-.pd-top{background:var(--tw-deep)!important}.pd-nav{background:#fff!important;border-bottom:1px solid var(--tw-line)!important;box-shadow:0 8px 28px rgba(3,27,56,.08)!important}.pd-brand{font-size:0!important;background:url('assets/twd-luxury-logo.svg') left center/contain no-repeat!important;width:190px!important;height:58px!important;display:block!important}.pd-brand span{display:none!important}.pd-back{color:var(--tw-navy)!important;font-weight:800!important}
+.pd-top{background:var(--tw-deep)!important}.pd-nav{background:#fff!important;border-bottom:1px solid var(--tw-line)!important;box-shadow:0 8px 28px rgba(3,27,56,.08)!important}.pd-brand{font-size:0!important;background:url('assets/twd-official-logo.jpg') left center/contain no-repeat!important;width:190px!important;height:58px!important;display:block!important}.pd-brand span{display:none!important}.pd-back{color:var(--tw-navy)!important;font-weight:800!important}
 @media(max-width:800px){.site-header .nav-wrap{min-height:70px}.site-header .brand img,.site-header .brand .brand-mark:after,.site-header .brand .brand-twd:after{width:165px;height:52px}.site-header nav.open{background:#fff!important}.site-header nav a{color:var(--tw-navy)!important}.mp-brand img,.account-brand img{width:160px!important}}
 
 /* PROJECT GALLERY SYSTEM v1 */

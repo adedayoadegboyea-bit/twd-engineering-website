@@ -1,3 +1,4 @@
+import {TWD_LOGO_BASE64} from '../assets/twd-logo-data.mjs';
 import {chapters,references} from './chapters.mjs';
 const W=595.28,H=841.89,M=42,CW=W-2*M;
 const navy='#102f50',blue='#17618d',gold='#c39b40',ink='#203449',muted='#52677b',pale='#edf3f8',steel='#326a98',soil='#d5b890',concrete='#b6c4ce',wood='#b17d45',white='#ffffff';
@@ -21,6 +22,7 @@ function wrap(s,width,size,bold=false){
 }
 class Page{
  constructor(){this.ops=[];}
+ logo(x,y,w,h){this.ops.push('q '+n(w)+' 0 0 '+n(h)+' '+n(x)+' '+n(H-y-h)+' cm /TwdLogo Do Q');}
  rect(x,y,w,h,fill,stroke=null,lw=.7){this.ops.push((fill?rgb(fill)+' rg ':'')+(stroke?rgb(stroke)+' RG '+lw+' w ':'')+n(x)+' '+n(H-y-h)+' '+n(w)+' '+n(h)+' re '+(fill&&stroke?'B':fill?'f':'S'));}
  line(x,y,x2,y2,color=ink,lw=1){this.ops.push(rgb(color)+' RG '+lw+' w '+n(x)+' '+n(H-y)+' m '+n(x2)+' '+n(H-y2)+' l S');}
  poly(points,fill=null,stroke=ink,lw=1,close=true){this.ops.push((fill?rgb(fill)+' rg ':'')+rgb(stroke)+' RG '+lw+' w '+points.map(([x,y],i)=>n(x)+' '+n(H-y)+' '+(i?'l':'m')).join(' ')+(close?' h':'')+' '+(fill?'B':'S'));}
@@ -74,12 +76,12 @@ function diagram(p,kind,y){
  return y+168;
 }
 function pageHeader(p,number,kicker){
- p.rect(0,0,W,7,gold);p.text(M,19,'TW&D ENGINEERING CONSULT & SERVICES LTD',10,navy,true);p.text(M,34,'CONSTRUCTION KNOWLEDGE CENTRE  /  '+kicker,8,muted,true);
+ p.rect(0,0,W,7,gold);p.logo(M,9,47,37.6);p.text(M+54,19,'TW&D ENGINEERING CONSULT & SERVICES LTD',10,navy,true);p.text(M+54,34,'CONSTRUCTION KNOWLEDGE CENTRE  /  '+kicker,8,muted,true);
  p.line(M,49,W-M,49,'#cdd9e3',.8);
  p.line(M,799,W-M,799,'#cdd9e3',.7);p.text(M,810,'Educational handbook  |  twdengineeringconsult.com',8,muted);p.text(W-M-35,810,String(number).padStart(2,'0'),9,navy,true);
 }
 function cover(title,subtitle,count){
- const p=new Page();p.rect(0,0,W,H,navy);p.rect(0,0,W,10,gold);p.text(M,47,'TW&D ENGINEERING CONSULT & SERVICES LTD',11,white,true);p.text(M,65,'RC 1730471  |  IBADAN, NIGERIA',9,'#c9dce9');
+ const p=new Page();p.rect(0,0,W,H,navy);p.rect(0,0,W,10,gold);p.logo(W-M-90,22,90,72);p.text(M,47,'TW&D ENGINEERING CONSULT & SERVICES LTD',11,white,true);p.text(M,65,'RC 1730471  |  IBADAN, NIGERIA',9,'#c9dce9');
  p.text(M,124,'CONSTRUCTION KNOWLEDGE CENTRE',10,'#e2bb63',true);
  let y=p.block(M,154,title,CW,34,39,white,true);y=p.block(M,y+18,subtitle,CW,14,20,'#d3e3ef');p.rect(M,340,CW,154,'#edf3f8');diagram(p,'load',340);
  p.rect(M,524,CW,100,'#234969');p.text(M+15,538,count+' instructional lessons  /  Illustrated learning edition',13,white,true);
@@ -127,8 +129,11 @@ function referencePage(num){
 }
 function pdf(pages,title,photo=null){
  const objects=['<< /Type /Catalog /Pages 2 0 R >>','', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'];
- let photoResource='';
- if(photo&&Number.isInteger(photo.width)&&Number.isInteger(photo.height)&&/^[a-f0-9]+>$/.test(photo.hex)){const id=objects.length+1;objects.push('<< /Type /XObject /Subtype /Image /Width '+photo.width+' /Height '+photo.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter [/ASCIIHexDecode /DCTDecode] /Length '+photo.hex.length+' >>\nstream\n'+photo.hex+'\nendstream');photoResource=' /XObject << /SitePhoto '+id+' 0 R >>';}
+ const logoHex=Array.from(atob(TWD_LOGO_BASE64),ch=>ch.charCodeAt(0).toString(16).padStart(2,'0')).join('')+'>';
+ const logoId=objects.length+1;objects.push('<< /Type /XObject /Subtype /Image /Width 560 /Height 448 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter [/ASCIIHexDecode /DCTDecode] /Length '+logoHex.length+' >>\nstream\n'+logoHex+'\nendstream');
+ let photoResource=' /XObject << /TwdLogo '+logoId+' 0 R';
+ if(photo&&Number.isInteger(photo.width)&&Number.isInteger(photo.height)&&/^[a-f0-9]+>$/.test(photo.hex)){const id=objects.length+1;objects.push('<< /Type /XObject /Subtype /Image /Width '+photo.width+' /Height '+photo.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter [/ASCIIHexDecode /DCTDecode] /Length '+photo.hex.length+' >>\nstream\n'+photo.hex+'\nendstream');photoResource+=' /SitePhoto '+id+' 0 R';}
+ photoResource+=' >>';
  const kids=[];
  for(const p of pages){
   const content=p.ops.join('\n')+'\n',id=objects.length+1,kid=id+1;

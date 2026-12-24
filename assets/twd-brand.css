@@ -1,0 +1,13 @@
+/* Official TW&D brand identity approved 24 December 2026. Preserve aspect ratio. */
+img[src$="twd-official-logo.jpg"],.twd-added-logo,.twd-footer-logo,.twd-document-logo{object-fit:contain;max-width:100%;height:auto;background:#fff;}
+header img[src$="twd-official-logo.jpg"],.twd-platform-header img[src$="twd-official-logo.jpg"]{max-height:82px!important;height:auto!important;object-fit:contain;}
+.twd-added-logo{display:block;width:116px!important;height:auto!important;max-height:92px!important;margin:0 0 8px;object-fit:contain;}
+.twd-logo-link{display:inline-block;max-width:100%;line-height:0;vertical-align:middle;}
+.twd-brand-pair{display:flex;align-items:center;gap:12px;}
+.twd-brand-pair .twd-added-logo{margin:0;}
+.twd-footer-logo{display:block;width:130px!important;height:auto!important;max-height:105px;object-fit:contain;margin:0 0 10px;border-radius:4px;}
+.twd-document-logo{display:block;width:130px;height:auto;max-height:104px;margin:0 0 6px;}
+.home-brand img{display:block;max-height:96px!important;}
+.pd-brand{height:75px!important;}
+@media(max-width:700px){header img[src$="twd-official-logo.jpg"]{max-height:68px!important}.home-brand img{max-height:76px!important}.twd-added-logo{max-height:75px!important;max-width:100px}.pd-brand{height:64px!important;max-width:125px}}
+@media print{.twd-document-logo{width:112px;max-height:88px;break-inside:avoid}}
