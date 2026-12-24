@@ -10,6 +10,7 @@ function check(result,n){
  assert(pdf.startsWith('%PDF-1.4'));
  assert(pdf.includes('/Count '+n+' >>'));
  assert(pdf.includes('/Author (TW&D Engineering Consult & Services Ltd)'));
+ assert(pdf.includes('/TwdLogo')&&pdf.includes('/Subtype /Image'));
  const match=pdf.match(/startxref\n(\d+)\n%%EOF/);assert(match);
  const off=Number(match[1]);assert.equal(pdf.slice(off,off+4),'xref');
  const lines=pdf.slice(off).split('\n'),count=Number(lines[1].split(' ')[1]);
@@ -22,9 +23,9 @@ test('all 36 lessons, eight chapters, full 39-page handbook',()=>{
  for(const c of chapters){const book=buildBook(c.id);check(book,c.pages.length+3);assert.deepEqual(Buffer.from(book.bytes),read('knowledge/downloads/'+book.filename));c.pages.forEach((p,i)=>check(buildBook(c.id,i),4));}
  assert.throws(()=>buildBook('missing'));assert.throws(()=>buildBook('foundation',100));
 });
-test('homepage entry, download URLs, public discovery and chapter IDs',()=>{
- const html=read('index.html').toString(),lib=read('knowledge/index.html').toString();
- assert(html.includes('href="knowledge/"'));assert(/39[- ]page/.test(html));
+test('services portal entry, download URLs, public discovery and chapter IDs',()=>{
+ const html=read('index.html').toString(),portal=read('services-portal.html').toString(),lib=read('knowledge/index.html').toString();
+ assert(html.includes('href="services-portal.html"'));assert(portal.includes('href="knowledge/"'));assert(/39[- ]page/.test(lib));
  assert(lib.includes('downloads/TWD-all-construction-handbook.pdf'));
  for(const c of chapters){assert(lib.includes('id="'+c.id+'"'));assert(lib.includes('downloads/TWD-'+c.id+'.pdf'));c.pages.forEach((_,i)=>assert(lib.includes('data-chapter="'+c.id+'" data-lesson="'+i+'"')));}
  assert(read('sitemap.xml').toString().includes('https://twdengineeringconsult.com/knowledge/index.html'));
@@ -34,7 +35,7 @@ test('homepage entry, download URLs, public discovery and chapter IDs',()=>{
 test('15 practical classes, valid PDFs, site photo paths and direct first-five downloads',()=>{
  assert.equal(courses.length,15);assert.equal(new Set(courses.map(c=>c.id)).size,15);
  const html=read('knowledge/classes.html').toString();
- assert(read('index.html').toString().includes('knowledge/classes.html'));
+ assert(read('services-portal.html').toString().includes('knowledge/classes.html'));
  assert(read('knowledge/index.html').toString().includes('classes.html'));
  assert(read('sitemap.xml').toString().includes('/knowledge/classes.html'));
  for(const c of courses){assert(c.steps.length>=4&&c.quiz.length>=2&&c.terms.length>=3);assert(trainingFigure(c.figure).includes('<svg'));assert(read('assets/'+c.photo).length>0);const b=buildTrainingCourse(c);check(b,b.pages);assert(b.pages>=4);if(courses.indexOf(c)<5){assert(html.includes('downloads/'+b.filename));assert.deepEqual(Buffer.from(b.bytes),read('knowledge/downloads/'+b.filename));}}
