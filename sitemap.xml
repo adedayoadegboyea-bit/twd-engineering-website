@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://twdengineeringconsult.com/</loc>
-    <lastmod>2026-12-21</lastmod>
+    <lastmod>2026-12-29</lastmod>
     <image:image>
       <image:loc>https://twdengineeringconsult.com/assets/home/construction-site.webp</image:loc>
     </image:image>
@@ -102,4 +102,13 @@
   <url><loc>https://twdengineeringconsult.com/knowledge/classes.html</loc></url>
   <url><loc>https://twdengineeringconsult.com/knowledge/students.html</loc></url>
   <url><loc>https://twdengineeringconsult.com/services-portal.html</loc><lastmod>2026-12-21</lastmod></url>
+  <url>
+    <loc>https://twdengineeringconsult.com/renovation.html</loc>
+    <lastmod>2026-12-29</lastmod>
+    <image:image><image:loc>https://twdengineeringconsult.com/assets/renovation/kitchen-white-cabinets.jpg</image:loc></image:image>
+    <image:image><image:loc>https://twdengineeringconsult.com/assets/renovation/kitchen-installation.jpg</image:loc></image:image>
+    <image:image><image:loc>https://twdengineeringconsult.com/assets/renovation/kitchen-marble-finish.jpg</image:loc></image:image>
+    <image:image><image:loc>https://twdengineeringconsult.com/assets/renovation/kitchen-taupe-cabinets.jpg</image:loc></image:image>
+    <image:image><image:loc>https://twdengineeringconsult.com/Marble%20bathroom.jpeg</image:loc></image:image>
+  </url>
 </urlset>
