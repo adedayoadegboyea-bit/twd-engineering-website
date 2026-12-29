@@ -10,7 +10,7 @@ test('home foregrounds construction and property, with one directory destination
  assert.match(h,/<title>Construction Company &amp; Property Sales/);
  for(const id of ['services','property-services','projects','contact']) assert.match(body,new RegExp('id="'+id+'"'));
  assert(links(body).includes('services-portal.html'));
- const allowed=new Set(['#main','./','#services','#property-services','projects.html','about.html','#contact','services-portal.html','projects.html#project-records','about.html#company-team','projects.html#latest-gallery','#projects','royal-garden-estate.html','oore-ofe-jagun.html','first-dammy-school-lagos.html','privacy-policy.html']);
+ const allowed=new Set(['#main','./','#services','#property-services','projects.html','about.html','#contact','services-portal.html','projects.html#project-records','about.html#company-team','projects.html#latest-gallery','#projects','royal-garden-estate.html','oore-ofe-jagun.html','first-dammy-school-lagos.html','privacy-policy.html','renovation.html']);
  for(const url of links(body))if(!/^(https:|mailto:|tel:)/.test(url))assert(allowed.has(url),'Unexpected homepage service link: '+url);
  assert(!/id="(?:lautech-study|professional-academy|engineering-testing|construction-knowledge)"/.test(body));
  const meta=JSON.parse(h.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
@@ -24,4 +24,21 @@ test('portal lists each existing destination and sitemap is registered',()=>{
  assert.match(read('sitemap.xml'),/https:\/\/twdengineeringconsult\.com\/services-portal\.html/);
  assert.match(read('robots.txt'),/Sitemap: https:\/\/twdengineeringconsult\.com\/sitemap\.xml/);
  assert(JSON.parse(read('site-search-index.json')).some(x=>x.url==='/services-portal.html'));
+});
+
+test('renovation remains a core construction service with every supplied gallery image',()=>{
+ const h=read('renovation.html');
+ assert(links(read('index.html')).includes('renovation.html'),'Missing homepage renovation link');
+ assert(links(read('services.html')).includes('renovation.html'),'Missing services catalogue link');
+ assert.match(h,/Kitchen &amp; restroom renovation/);
+ assert.match(h,/id="kitchen-gallery"/);
+ assert.match(h,/id="restroom"/);
+ for(const file of ['kitchen-white-cabinets.jpg','kitchen-installation.jpg','kitchen-marble-finish.jpg','kitchen-taupe-cabinets.jpg']){
+  const path='assets/renovation/'+file;
+  assert(existsSync(resolve(path)),'Missing renovation gallery photo: '+path);
+  assert(statSync(resolve(path)).size>0,'Empty gallery photo: '+path);
+  assert(h.includes('src="'+path+'"'),'Missing gallery image reference: '+path);
+ }
+ assert.match(read('sitemap.xml'),/https:\/\/twdengineeringconsult\.com\/renovation\.html/);
+ assert(JSON.parse(read('site-search-index.json')).some(x=>x.url==='/renovation.html'));
 });
