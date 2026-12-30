@@ -1,14 +1,13 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
-    <loc>https://twdengineeringconsult.com/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <loc>https://twdengineeringconsult.com/</loc><lastmod>2026-12-30</lastmod>
     <image:image>
       <image:loc>https://twdengineeringconsult.com/assets/home/construction-site.webp</image:loc>
     </image:image>
   </url>
   <url>
-    <loc>https://twdengineeringconsult.com/services.html</loc>
+    <loc>https://twdengineeringconsult.com/services.html</loc><lastmod>2026-12-30</lastmod>
     <image:image>
       <image:loc>https://twdengineeringconsult.com/assets/home/engineering-site-visit.webp</image:loc>
     </image:image>
@@ -101,7 +100,7 @@
   <url><loc>https://twdengineeringconsult.com/payments.html</loc></url>
   <url><loc>https://twdengineeringconsult.com/knowledge/classes.html</loc></url>
   <url><loc>https://twdengineeringconsult.com/knowledge/students.html</loc></url>
-  <url><loc>https://twdengineeringconsult.com/services-portal.html</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://twdengineeringconsult.com/services-portal.html</loc><lastmod>2026-12-30</lastmod></url>
   <url>
     <loc>https://twdengineeringconsult.com/renovation.html</loc>
     <lastmod>2026-12-29</lastmod>
@@ -111,4 +110,11 @@
     <image:image><image:loc>https://twdengineeringconsult.com/assets/renovation/kitchen-taupe-cabinets.jpg</image:loc></image:image>
     <image:image><image:loc>https://twdengineeringconsult.com/Marble%20bathroom.jpeg</image:loc></image:image>
   </url>
+  <url><loc>https://twdengineeringconsult.com/service-building-construction.html</loc><lastmod>2026-12-30</lastmod><image:image><image:loc>https://twdengineeringconsult.com/assets/home/construction-site.webp</image:loc></image:image></url>
+  <url><loc>https://twdengineeringconsult.com/service-civil-works.html</loc><lastmod>2026-12-30</lastmod><image:image><image:loc>https://twdengineeringconsult.com/assets/home/engineering-site-visit.webp</image:loc></image:image></url>
+  <url><loc>https://twdengineeringconsult.com/service-property-sales.html</loc><lastmod>2026-12-30</lastmod><image:image><image:loc>https://twdengineeringconsult.com/twd-modern-residence-02.jpg</image:loc></image:image></url>
+  <url><loc>https://twdengineeringconsult.com/service-engineering-consultancy.html</loc><lastmod>2026-12-30</lastmod><image:image><image:loc>https://twdengineeringconsult.com/assets/home/engineering-site-visit.webp</image:loc></image:image></url>
+  <url><loc>https://twdengineeringconsult.com/service-borehole-drilling.html</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://twdengineeringconsult.com/service-solar-inverter.html</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://twdengineeringconsult.com/service-building-services.html</loc><lastmod>2026-12-30</lastmod><image:image><image:loc>https://twdengineeringconsult.com/assets/electrical-project-01.jpeg</image:loc></image:image></url>
 </urlset>
