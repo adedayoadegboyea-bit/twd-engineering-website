@@ -22,7 +22,7 @@
 
 <section id="dashboardSection" class="account-section"><div class="account-grid three"><div class="panel"><span class="eyebrow">SELL</span><h2 id="dashListings">0</h2><p>My listings</p><button class="account-btn gold" data-go="sell">Sell an Item</button></div><div class="panel"><span class="eyebrow">BUY</span><h2>Marketplace</h2><p>Find items and contact sellers.</p><button class="account-btn" data-go="buy">Buy an Item</button></div><div class="panel"><span class="eyebrow">MESSAGES</span><h2 id="dashMessages">0</h2><p>Buyer & seller conversations.</p><button class="account-btn" data-go="messages">Open Messages</button></div></div><div class="panel my-listings-overview"><span class="eyebrow">MY LISTED ITEMS</span><h3 style="margin:6px 0 4px">My Marketplace Listings</h3><p style="margin-top:0">Every item you have listed through this account is shown below and numbered.</p><div id="myListingsOverview">Loading your listings…</div></div><div class="panel" style="margin-top:16px"><span class="eyebrow">ACCOUNT</span><div id="profileSummary"></div></div></section>
 
-<section id="sellSection" class="account-section"><div class="panel"><span class="eyebrow">SELL AN ITEM</span><h2>Create a marketplace listing</h2><p>Your listing is submitted for TW&D review. Once approved, buyers can open the listing, view your seller profile and start a conversation.</p>
+<section id="sellSection" class="account-section"><div class="panel"><span class="eyebrow">SELL AN ITEM</span><h2>Create a marketplace listing</h2><p id="propertyListingAccountHint" hidden>Select Houses or Land to advertise your property. <a href="marketplace-account.html?next=listing">List a different type of item</a>.</p><p>Your listing is submitted for TW&D review. Once approved, buyers can open the listing, view your seller profile and start a conversation.</p>
 <form id="listingFormAccount" class="account-form"><div class="account-grid"><label>Category<select name="category" required><option value="">Choose</option><option>Houses</option><option>Land</option><option>Cars</option><option>Home Gadgets</option><option>Building Materials</option><option>Equipment</option><option>Other</option></select></label><label>Location<input name="location" required placeholder="e.g. Ibadan, Oyo"></label><label>Listing Title<input name="title" required></label><label>Price (₦)<input name="price" type="number" min="0" required></label><label>Condition<select name="condition"><option>New</option><option>Used</option><option>For Sale</option><option>For Rent</option></select></label><label>Photos / Videos<input name="photos" type="file" accept=".jpg,.jpeg,.png,.webp,.mp4,.webm,.mov" multiple required></label></div><label>Description<textarea name="description" rows="5" required></textarea></label><label><input type="checkbox" required> I confirm this listing information is accurate and I have the right to advertise it.</label><button class="account-btn gold">Submit Listing for Review</button><p id="listingStatus" class="account-status"></p></form></div></section>
 
 <section id="buySection" class="account-section"><div class="panel"><span class="eyebrow">BUY AN ITEM</span><h2>Marketplace listings</h2><p>Choose an item below to see its seller profile and start a conversation.</p><div id="buyListings" class="listing-grid">Loading marketplace…</div></div></section>
@@ -35,6 +35,18 @@
 </section></div></main>
 <script>
 const ENDPOINT="https://script.google.com/macros/s/AKfycbzyZ5-txUUqM-O9T0RysHtcTQDfZAz2pgERT3NeKgGSJHnNaql-ZmKmguOYP2TT1IH5/exec",KEY="twd_marketplace_session_token";const $=s=>document.querySelector(s);const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));let currentUser=null;const PARAMS=new URLSearchParams(location.search), NEXT=["listing","payment","subscription"].includes(PARAMS.get("next"))?PARAMS.get("next"):"";const PAYMENT_ID=PARAMS.get("subscription")||"";
+const PROPERTY_LISTING=NEXT==="listing"&&PARAMS.get("intent")==="property";
+const LISTING_ACCOUNT_URL="marketplace-account.html?next=listing"+(PROPERTY_LISTING?"&intent=property":"");
+if(PROPERTY_LISTING){
+ const form=$("#listingFormAccount");
+ const category=form.elements.namedItem("category");
+ Array.from(category.options).forEach(option=>{if(option.value&&!["Houses","Land"].includes(option.value)){option.disabled=true;option.hidden=true}});
+ const placeholder=category.querySelector('option[value=""]');if(placeholder)placeholder.textContent="Choose Houses or Land";
+ const condition=form.elements.namedItem("condition");const forSale=Array.from(condition.options).find(option=>option.value==="For Sale");
+ if(forSale){forSale.defaultSelected=true;condition.value="For Sale"}
+ $("#propertyListingAccountHint").hidden=false;
+}
+
 function showAccountError(statusId,error) {
   const message=String(error.message||"");
   const isApp=window.Capacitor?.isNativePlatform?.()||navigator.userAgent.includes("; wv)");
@@ -44,7 +56,7 @@ function showAccountError(statusId,error) {
   $("#"+statusId).textContent=browserLink.hidden?message:"Marketplace account access is unavailable in the app. Continue in your browser.";
   if(!browserLink.hidden){
     const url=new URL(browserLink.querySelector("a").href);
-    if(NEXT==="listing")url.searchParams.set("next","listing");if(NEXT==="payment"){url.searchParams.set("next","payment");url.searchParams.set("subscription",PAYMENT_ID)}
+    if(NEXT==="listing"){url.searchParams.set("next","listing");if(PROPERTY_LISTING)url.searchParams.set("intent","property");}if(NEXT==="payment"){url.searchParams.set("next","payment");url.searchParams.set("subscription",PAYMENT_ID)}
     if(statusId==="registerStatus")url.searchParams.set("mode","register");
     browserLink.querySelector("a").href=url.href;
   }
@@ -180,7 +192,7 @@ $("#listingFormAccount").onsubmit=async e=>{
   const MAX_FILE=5*1024*1024,MAX_TOTAL=15*1024*1024;
   if(!token()){
     status.textContent="Please sign in or create a Marketplace account first.";
-    location.href="marketplace-account.html?next=listing";
+    location.href=LISTING_ACCOUNT_URL;
     return;
   }
   if(!files.length){status.textContent="Please select photos or videos.";return}
@@ -200,7 +212,7 @@ $("#listingFormAccount").onsubmit=async e=>{
     if(!me.ok){
       localStorage.removeItem(KEY);
       status.textContent="Your Marketplace session has expired. Please sign in again.";
-      location.href="marketplace-account.html?next=listing";
+      location.href=LISTING_ACCOUNT_URL;
       return;
     }
     const f=new FormData(form);

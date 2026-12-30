@@ -56,7 +56,7 @@
  <div class="section-head"><div><span class="eyebrow">DISCOVER</span><h2>Marketplace Listings</h2></div><p>Search by category, location or listing title. <a href="marketplace-listings/">View all approved listings</a>.</p></div>
  <div class="filters">
   <input id="search" type="search" placeholder="Search houses, land, cars, gadgets...">
-  <select id="category"><option value="">All categories</option><option>Houses</option><option>Land</option><option>Cars</option><option>Home Gadgets</option><option>Building Materials</option><option>Equipment</option><option>Other</option></select>
+  <select id="category" aria-label="Listing category"><option value="">All categories</option><option value="property">All properties (houses &amp; land)</option><option>Houses</option><option>Land</option><option>Cars</option><option>Home Gadgets</option><option>Building Materials</option><option>Equipment</option><option>Other</option></select>
   <select id="location"><option value="">All locations</option><option>Ibadan</option><option>Lagos</option><option>Ogun</option><option>Osun</option><option>Rivers</option><option>Abuja</option><option>Other</option></select>
  </div>
  <div id="listingGrid" class="listing-grid"></div>
@@ -93,7 +93,7 @@
    </div>
    <div id="listingSelectedPlan" class="listing-selected-plan">Free listing selected — no subscription payment required.</div>
    <div class="form-divider">LISTING DETAILS</div>
-   <h3>Create a Listing</h3>
+   <h3>Create a Listing</h3><p id="propertyListingHint" hidden>Select Houses or Land and provide your property details. <a href="marketplace.html#sell">List a different type of item</a>.</p>
    <label>Seller / Business Name<input name="sellerName" required></label>
    <div class="two"><label>Phone / WhatsApp<input name="phone" required></label><label>Email<input name="email" type="email" required></label></div>
    <div class="two"><label>Category<select name="category" required><option value="">Choose</option><option>Houses</option><option>Land</option><option>Cars</option><option>Home Gadgets</option><option>Building Materials</option><option>Equipment</option><option>Other</option></select></label><label>Location<input name="location" placeholder="e.g. Ibadan, Oyo" required></label></div>
@@ -139,7 +139,7 @@
 </div>
 
 <footer><div class="mp-container"><strong>TW&D Engineering Consult & Services Ltd</strong><a href="marketplace-admin.html">Marketplace Admin Inbox</a><span>25 Engr Adedayo Close, Olateju Street, off First Bank Area, Akingbade Area, Ibadan, Oyo State, Nigeria</span><a href="https://wa.me/2348035774420">WhatsApp 08035774420</a></div></footer>
-<script src="marketplace.js?v=20261215-payments"></script>
+<script src="marketplace.js?v=20261230-property"></script>
 <script src="site-flow.js?v=20260928-1"></script><script src="global-access.js?v=20260928-1"></script>
 </body>
 </html>

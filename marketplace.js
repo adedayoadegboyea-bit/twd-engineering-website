@@ -8,6 +8,34 @@ const grid = document.querySelector("#listingGrid");
 const empty = document.querySelector("#empty");
 const form = document.querySelector("#listingForm");
 const statusBox = document.querySelector("#formStatus");
+const marketplaceParams = new URLSearchParams(window.location.search);
+const propertyListing = marketplaceParams.get("intent") === "property";
+const propertyCategories = new Set(["houses", "land"]);
+const isPropertyCategory = category => propertyCategories.has(String(category || "").trim().toLowerCase());
+function matchesListingCategory(selected, category) {
+  if (!selected) return true;
+  return selected === "property" ? isPropertyCategory(category) : category === selected;
+}
+const listingCategoryFilter = document.querySelector("#category");
+const requestedCategory = marketplaceParams.get("category");
+if (requestedCategory && Array.from(listingCategoryFilter.options).some(option => option.value === requestedCategory)) {
+  listingCategoryFilter.value = requestedCategory;
+}
+const listingAccountUrl = "marketplace-account.html?next=listing" + (propertyListing ? "&intent=property" : "");
+if (propertyListing) {
+  const category = form.elements.namedItem("category");
+  Array.from(category.options).forEach(option => {
+    if (option.value && !isPropertyCategory(option.value)) { option.disabled = true; option.hidden = true; }
+  });
+  const placeholder = category.querySelector('option[value=""]');
+  if (placeholder) placeholder.textContent = "Choose Houses or Land";
+  const condition = form.elements.namedItem("condition");
+  const forSale = Array.from(condition.options).find(option => option.value === "For Sale");
+  if (forSale) { forSale.defaultSelected = true; condition.value = "For Sale"; }
+  document.querySelector("#propertyListingHint").hidden = false;
+  document.querySelector("#sellerAccountGate a").href = listingAccountUrl;
+}
+
 
 const money = value => {
   const n = Number(value || 0);
@@ -39,7 +67,7 @@ function render() {
     const isCompanyOrDemo = seller.includes("marketplace demo") || seller.includes("system test");
     if (isCompanyOrDemo) return false;
     const haystack = [item.title,item.category,item.location,item.seller].join(" ").toLowerCase();
-    return (!search || haystack.includes(search)) && (!category || item.category === category) && (!location || item.location.toLowerCase().includes(location.toLowerCase()));
+    return (!search || haystack.includes(search)) && matchesListingCategory(category, item.category) && (!location || item.location.toLowerCase().includes(location.toLowerCase()));
   });
 
   grid.innerHTML = rows.map(item => {
@@ -159,7 +187,7 @@ form.addEventListener("submit", async event => {
   const sessionToken = getSessionToken();
   if (!sessionToken) {
     statusBox.textContent = "Please create a marketplace account or sign in before submitting a listing.";
-    window.location.href = "marketplace-account.html?next=listing";
+    window.location.href = listingAccountUrl;
     return;
   }
 
